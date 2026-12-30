@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e5f6e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>OS VLT</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: #1f2023; color: #e8e8e8; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 16px; }
+  header { position: sticky; top: 0; z-index: 5; background: #17181b; border-bottom: 1px solid #2e2f33; padding: 10px 14px 8px; }
+  header .l1 { display: flex; justify-content: space-between; align-items: center; }
+  header h1 { margin: 0; font-size: 18px; }
+  #sync { font-size: 12px; padding: 4px 9px; border-radius: 12px; background: #23402c; color: #8fe3a5; border: none; }
+  #sync.fila { background: #4a3c12; color: #ffd36b; }
+  #sync.erro { background: #4a1c1c; color: #ff9a9a; }
+  header .l2 { font-size: 12px; color: #9a9a9a; margin-top: 2px; }
+  main { padding: 12px 14px 96px; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #17181b; border-top: 1px solid #2e2f33; padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+  nav button { flex: 1; background: none; border: none; color: #9a9a9a; font-size: 11px; padding: 8px 0 10px; }
+  nav button span { display: block; font-size: 22px; margin-bottom: 2px; }
+  nav button.on { color: #7ab7ff; }
+  .tela { display: none; } .tela.on { display: block; }
+  h2 { font-size: 17px; margin: 4px 0 12px; }
+  label.rot { display: block; font-size: 13px; color: #aaa; margin: 14px 0 6px; }
+  input[type=date], input[type=text], input[type=password], input[type=url] { width: 100%; font-size: 17px; padding: 12px; border-radius: 10px; border: 1px solid #3d3e44; background: #151619; color: #f0f0f0; }
+  .grade { display: grid; gap: 8px; }
+  .g2 { grid-template-columns: repeat(2, 1fr); } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); } .g5 { grid-template-columns: repeat(5, 1fr); }
+  .op { padding: 14px 4px; font-size: 16px; border-radius: 10px; border: 1px solid #3d3e44; background: #26272b; color: #e8e8e8; font-weight: 600; }
+  .op.on { background: #0e5f6e; border-color: #3fb6c9; color: #fff; }
+  .op small { display: block; font-weight: 400; font-size: 11px; opacity: .8; }
+  .salvar { width: 100%; margin-top: 20px; padding: 16px; font-size: 17px; font-weight: 700; border-radius: 12px; border: none; background: #2f6fd8; color: #fff; }
+  .salvar:disabled { background: #33363d; color: #777; }
+  .sec { background: #26272b; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  .dia { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+  .dia .ds { color: #9a9a9a; font-weight: 400; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 6px 4px 6px 10px; border-radius: 16px; background: #1b3a40; color: #bff3fb; }
+  .chip.f { background: #43231f; color: #ffc9bd; }
+  .chip.err { outline: 2px solid #ff6b6b; }
+  .chip button { background: rgba(255,255,255,.12); border: none; color: inherit; width: 22px; height: 22px; border-radius: 11px; font-size: 13px; line-height: 22px; padding: 0; }
+  .vazio { color: #888; text-align: center; padding: 30px 0; }
+  .ins { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid #2e2f33; }
+  .ins .n { flex: 1; font-size: 14px; }
+  .ins button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid #3d3e44; background: #26272b; color: #fff; font-size: 20px; }
+  .ins input { width: 74px; text-align: center; font-size: 16px; padding: 8px 4px; border-radius: 8px; border: 1px solid #3d3e44; background: #151619; color: #fff; }
+  .ins .u { width: 22px; font-size: 12px; color: #9a9a9a; }
+  .acoes { display: grid; gap: 8px; margin-top: 14px; }
+  .sec2 { padding: 12px; font-size: 15px; border-radius: 10px; border: 1px solid #3d3e44; background: #26272b; color: #e8e8e8; text-align: left; }
+  #toast { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); background: #33363d; color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 14px; display: none; z-index: 20; max-width: 90%; text-align: center; }
+  #instalar { display: none; background: #10233f; border: 1px solid #2f6fd8; border-radius: 12px; padding: 12px; margin-bottom: 12px; font-size: 14px; }
+  #instalar div { display: flex; gap: 8px; margin-top: 10px; }
+  #instalar button { flex: 1; padding: 10px; border-radius: 8px; border: none; font-size: 15px; }
+  .aviso { background: #4a3c12; color: #ffe08a; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-top: 12px; display: none; }
+  .ajuda { font-size: 12px; color: #9a9a9a; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="l1"><h1 id="titulo">OS VLT</h1><button id="sync" onclick="sincronizar(true)">…</button></div>
+  <div class="l2" id="subtitulo">Revisões, compras e falhas</div>
+</header>
+
+<main>
+  <div id="instalar">📲 Instale o app na tela inicial para abrir mais rápido, até sem internet.
+    <div><button style="background:#2f6fd8;color:#fff" onclick="instalar()">Instalar</button><button style="background:#33363d;color:#ddd" onclick="fecharInstalar()">Agora não</button></div>
+  </div>
+
+  <!-- MÊS -->
+  <section class="tela on" id="t-mes">
+    <div id="listaMes"></div>
+    <div class="acoes">
+      <button class="sec2" onclick="copiar('rev')">📋 Copiar resumo das revisões</button>
+      <button class="sec2" onclick="copiar('ins')">📋 Copiar resumo dos insumos</button>
+      <button class="sec2" onclick="copiar('fal')">📋 Copiar resumo das falhas</button>
+    </div>
+  </section>
+
+  <!-- FALHA -->
+  <section class="tela" id="t-falha">
+    <h2>🔧 Registrar falha</h2>
+    <label class="rot">Dia</label><input type="date" id="fData">
+    <label class="rot">VLT</label><div class="grade g4" id="fVlt"></div>
+    <label class="rot">Sistema</label><div class="grade g2" id="fSis"></div>
+    <label class="rot">Nº do sistema</label><div class="grade g2" id="fNum"></div>
+    <div class="aviso" id="fAviso"></div>
+    <button class="salvar" id="fSalvar" onclick="salvarFalha()" disabled>Salvar falha</button>
+  </section>
+
+  <!-- REVISÃO -->
+  <section class="tela" id="t-rev">
+    <h2>📅 Registrar revisão</h2>
+    <label class="rot">Dia</label><input type="date" id="rData">
+    <label class="rot">Tipo</label><div class="grade g3" id="rTipo"></div>
+    <label class="rot">VLT(s) — pode marcar mais de um</label><div class="grade g4" id="rVlt"></div>
+    <div class="aviso" id="rAviso"></div>
+    <button class="salvar" id="rSalvar" onclick="salvarRevisao()" disabled>Salvar revisão</button>
+  </section>
+
+  <!-- COMPRAS -->
+  <section class="tela" id="t-ins">
+    <h2>🧪 Compras de insumos</h2>
+    <div id="listaIns"></div>
+    <p class="ajuda">Cada alteração é gravada sozinha na planilha (coluna AL da _DadosMestre).</p>
+  </section>
+
+  <!-- CONFIG -->
+  <section class="tela" id="t-cfg">
+    <h2>⚙️ Configurar</h2>
+    <label class="rot">Endereço da planilha (termina em /exec)</label>
+    <input type="url" id="cUrl" placeholder="https://script.google.com/macros/s/…/exec">
+    <label class="rot">PIN</label>
+    <input type="password" id="cPin" inputmode="numeric" placeholder="••••">
+    <button class="salvar" onclick="salvarConfig()">Salvar e testar</button>
+    <p class="ajuda" id="cInfo"></p>
+  </section>
+</main>
+
+<nav>
+  <button class="on" data-t="t-mes"><span>🗓️</span>Mês</button>
+  <button data-t="t-falha"><span>🔧</span>Falha</button>
+  <button data-t="t-rev"><span>📅</span>Revisão</button>
+  <button data-t="t-ins"><span>🧪</span>Compras</button>
+  <button data-t="t-cfg"><span>⚙️</span>Config.</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+// ===================== CONFIGURAÇÃO =====================
+var VLTS = ['04', '06', '07', '08'];
+var TIPOS = ['diária', 'semanal', 'mensal', 'semestral', 'anual'];
+var TIPOS_ROT = ['Diária', 'Semanal', 'Mensal', 'Semestral', 'Anual'];
+var SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+var ATUALIZAR_A_CADA_MS = 30000;
+
+var cfg = ler('cfg', { url: '', pin: '' });
+var dados = ler('dados', null);       // último retrato da planilha (para abrir sem internet)
+var fila = ler('fila', []);           // lançamentos ainda não enviados
+var enviando = false;
+
+function ler(k, padrao) { try { var v = localStorage.getItem('osvlt_' + k); return v ? JSON.parse(v) : padrao; } catch (e) { return padrao; } }
+function gravarLocal(k, v) { try { localStorage.setItem('osvlt_' + k, JSON.stringify(v)); } catch (e) {} }
+function el(id) { return document.getElementById(id); }
+function esc(s) { var x = document.createElement('span'); x.textContent = s; return x.innerHTML; }
+function toast(t, ms) { var x = el('toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function() { x.style.display = 'none'; }, ms || 2500); }
+function vibrar(p) { try { navigator.vibrate && navigator.vibrate(p || 40); } catch (e) {} }
+function hojeISO() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function isoParaBr(iso) { var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+function brParaIso(br) { var p = br.split('/'); return p[2] + '-' + p[1] + '-' + p[0]; }
+function brParaDate(br) { var p = br.split('/'); return new Date(+p[2], +p[1] - 1, +p[0]); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function vltDig(v) { return String(+v); }   // "06" → "6"
+
+// ===================== COMUNICAÇÃO COM A PLANILHA =====================
+function carregarDaPlanilha() {
+  if (!cfg.url || !cfg.pin) return Promise.reject(new Error('Configure o endereço e o PIN em ⚙️.'));
+  return fetch(cfg.url + '?acao=carregar&pin=' + encodeURIComponent(cfg.pin), { redirect: 'follow' })
+    .then(function(r) { return r.json(); })
+    .then(function(j) { if (!j.ok) throw new Error(j.erro || 'Erro na planilha.'); return j.dados; });
+}
+
+function enviarFila() {
+  var ops = fila.slice();
+  return fetch(cfg.url, {
+    method: 'POST', redirect: 'follow',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ pin: cfg.pin, ops: ops })
+  }).then(function(r) { return r.json(); })
+    .then(function(j) {
+      if (!j.ok) throw new Error(j.erro || 'Erro na planilha.');
+      var erros = [];
+      j.resultados.forEach(function(res) { if (!res.ok) erros.push(res.erro); });
+      var enviados = {}; ops.forEach(function(o) { enviados[o.id] = 1; });
+      fila = fila.filter(function(o) { return !enviados[o.id]; });   // enviados (certos ou recusados) saem da fila
+      gravarLocal('fila', fila);
+      if (erros.length) { vibrar([60, 60, 60]); toast('⚠️ A planilha recusou: ' + erros[0], 5000); }
+      return j.dados;
+    });
+}
+
+function sincronizar(manual) {
+  if (enviando) return;
+  if (!cfg.url || !cfg.pin) { statusSync(); return; }
+  enviando = true; statusSync('…');
+  var p = fila.length ? enviarFila() : carregarDaPlanilha();
+  p.then(function(d) {
+    dados = d; gravarLocal('dados', dados);
+    enviando = false; statusSync(); desenharTudo();
+    if (manual) toast('✅ Atualizado com a planilha');
+  }).catch(function(e) {
+    enviando = false; statusSync(navigator.onLine ? 'erro' : 'off');
+    if (manual) toast(navigator.onLine ? '❌ ' + e.message : '📴 Sem internet — os lançamentos ficam guardados', 4000);
+  });
+}
+
+function statusSync(estado) {
+  var s = el('sync');
+  s.className = '';
+  if (!cfg.url || !cfg.pin) { s.textContent = '⚙️ Configurar'; s.className = 'erro'; return; }
+  if (estado === '…') { s.textContent = '⏳ Sincronizando'; return; }
+  if (fila.length) { s.textContent = '⏳ ' + fila.length + ' na fila'; s.className = 'fila'; return; }
+  if (estado === 'erro') { s.textContent = '❌ Erro'; s.className = 'erro'; return; }
+  if (estado === 'off') { s.textContent = '📴 Sem internet'; s.className = 'fila'; return; }
+  s.textContent = '✅ Em dia';
+}
+
+// Lança no celular na hora (aparece já na tela) e manda para a fila
+function lancar(op) {
+  op.id = uid();
+  aplicarLocal(op);
+  fila.push(op); gravarLocal('fila', fila); gravarLocal('dados', dados);
+  statusSync(); desenharTudo();
+  sincronizar(false);
+}
+
+function diaDe(br) { return dados && dados.dias.filter(function(d) { return d.data === br; })[0]; }
+
+function aplicarLocal(op) {
+  if (!dados) return;
+  if (op.tipo === 'addRev' || op.tipo === 'delRev') {
+    var d = diaDe(op.data); if (!d) return;
+    var atual = (d.rev[op.idx] || '').replace(/\D/g, ''), g = vltDig(op.vlt);
+    if (op.tipo === 'addRev' && atual.indexOf(g) < 0) atual += g;
+    if (op.tipo === 'delRev') atual = atual.split(g).join('');
+    d.rev[op.idx] = atual;
+  } else if (op.tipo === 'addFalha' || op.tipo === 'delFalha') {
+    var d2 = diaDe(op.data); if (!d2) return;
+    var l = (d2.falhas || '').split('|').filter(String);
+    var i = l.indexOf(op.codigo);
+    if (op.tipo === 'addFalha' && i < 0) l.push(op.codigo);
+    if (op.tipo === 'delFalha' && i >= 0) l.splice(i, 1);
+    d2.falhas = l.join('|');
+  } else if (op.tipo === 'setInsumo') {
+    dados.insumos[op.idx].qtd = op.valor;
+  }
+}
+
+// ===================== REGRAS DAS REVISÕES =====================
+// 1 revisão por VLT no dia · 1 mensal por VLT no mês · 1 semanal por VLT na semana (seg–sáb)
+function segundaDa(dt) { var s = new Date(dt); s.setDate(dt.getDate() - ((dt.getDay() + 6) % 7)); return s.getTime(); }
+function conflitos(dataBr, idx, g) {
+  var msgs = [], dtAlvo = brParaDate(dataBr), semAlvo = segundaDa(dtAlvo);
+  dados.dias.forEach(function(d) {
+    d.rev.forEach(function(v, c) {
+      if (String(v || '').indexOf(g) < 0) return;
+      if (d.data === dataBr) msgs.push('VLT 0' + g + ' já tem revisão ' + TIPOS[c] + ' em ' + d.data);
+      else if (idx === 2 && c === 2) msgs.push('VLT 0' + g + ' já tem mensal em ' + d.data);
+      else if (idx === 1 && c === 1 && segundaDa(brParaDate(d.data)) === semAlvo) msgs.push('VLT 0' + g + ' já tem semanal nesta semana (' + d.data + ')');
+    });
+  });
+  return msgs;
+}
+
+// ===================== TELAS =====================
+var fSel = { vlt: null, sis: null, num: null }, rSel = { tipo: null, vlts: {} };
+
+function botoes(id, itens, aoClicar, multi) {
+  el(id).innerHTML = itens.map(function(it, i) {
+    return '<button class="op" data-i="' + i + '">' + it + '</button>';
+  }).join('');
+  el(id).querySelectorAll('.op').forEach(function(b) {
+    b.onclick = function() {
+      if (!multi) el(id).querySelectorAll('.op').forEach(function(x) { x.classList.remove('on'); });
+      b.classList.toggle('on', multi ? !b.classList.contains('on') : true);
+      vibrar(15);
+      aoClicar(+b.dataset.i, b.classList.contains('on'));
+    };
+  });
+}
+
+function montarFormularios() {
+  el('fData').value = hojeISO(); el('rData').value = hojeISO();
+  botoes('fVlt', VLTS.map(function(v) { return 'VLT ' + v; }), function(i) { fSel.vlt = VLTS[i]; checarFalha(); });
+  botoes('fSis', ['Gerador<small>g</small>', 'Powerpack<small>pp</small>'], function(i) { fSel.sis = i === 0 ? 'g' : 'pp'; checarFalha(); });
+  botoes('fNum', ['1', '2'], function(i) { fSel.num = String(i + 1); checarFalha(); });
+  botoes('rTipo', TIPOS_ROT, function(i) { rSel.tipo = i; checarRevisao(); });
+  botoes('rVlt', VLTS.map(function(v) { return 'VLT ' + v; }), function(i, on) { if (on) rSel.vlts[VLTS[i]] = 1; else delete rSel.vlts[VLTS[i]]; checarRevisao(); }, true);
+  el('fData').onchange = checarFalha; el('rData').onchange = checarRevisao;
+}
+
+function dataValida(iso, aviso) {
+  if (!dados) { aviso.textContent = 'Ainda sem dados da planilha. Toque em "Sincronizar".'; aviso.style.display = 'block'; return null; }
+  var br = isoParaBr(iso);
+  if (!diaDe(br)) { aviso.textContent = '⚠️ ' + br + ' não está no mês da planilha (' + (dados.mes || '') + ').'; aviso.style.display = 'block'; return null; }
+  return br;
+}
+
+function checarFalha() {
+  var a = el('fAviso'); a.style.display = 'none';
+  var ok = fSel.vlt && fSel.sis && fSel.num;
+  var br = dataValida(el('fData').value, a);
+  if (br && ok) {
+    var cod = vltDig(fSel.vlt) + fSel.sis + fSel.num, l = (diaDe(br).falhas || '').split('|').filter(String);
+    if (l.indexOf(cod) >= 0) { a.textContent = '⚠️ ' + cod + ' já está lançada em ' + br + '.'; a.style.display = 'block'; ok = false; }
+    else if (l.length >= 3) { a.textContent = '⚠️ Já há 3 falhas em ' + br + ' (' + l.join(', ') + ').'; a.style.display = 'block'; ok = false; }
+  }
+  el('fSalvar').disabled = !(ok && br);
+}
+
+function salvarFalha() {
+  var br = isoParaBr(el('fData').value), cod = vltDig(fSel.vlt) + fSel.sis + fSel.num;
+  lancar({ tipo: 'addFalha', data: br, codigo: cod });
+  vibrar(60); toast('✅ Falha ' + cod + ' em ' + br);
+  fSel = { vlt: null, sis: null, num: null }; montarFormularios(); irPara('t-mes');
+}
+
+function checarRevisao() {
+  var a = el('rAviso'); a.style.display = 'none';
+  var br = dataValida(el('rData').value, a);
+  var vs = Object.keys(rSel.vlts);
+  el('rSalvar').disabled = !(br && rSel.tipo !== null && vs.length);
+  if (br && rSel.tipo !== null && vs.length) {
+    var msgs = [];
+    vs.forEach(function(v) { msgs = msgs.concat(conflitos(br, rSel.tipo, vltDig(v))); });
+    if (msgs.length) { a.innerHTML = '⚠️ ' + msgs.map(esc).join('<br>⚠️ '); a.style.display = 'block'; }
+  }
+}
+
+function salvarRevisao() {
+  var br = isoParaBr(el('rData').value), vs = Object.keys(rSel.vlts), msgs = [];
+  vs.forEach(function(v) { msgs = msgs.concat(conflitos(br, rSel.tipo, vltDig(v))); });
+  if (msgs.length && !confirm(msgs.join('\n') + '\n\nGravar mesmo assim?')) return;
+  vs.forEach(function(v) { lancar({ tipo: 'addRev', data: br, idx: rSel.tipo, vlt: v }); });
+  vibrar(60); toast('✅ ' + TIPOS_ROT[rSel.tipo] + ' · VLT ' + vs.join(', ') + ' · ' + br);
+  rSel = { tipo: null, vlts: {} }; montarFormularios(); irPara('t-mes');
+}
+
+function apagarRev(br, idx, g) {
+  if (!confirm('Apagar a revisão ' + TIPOS[idx] + ' do VLT 0' + g + ' em ' + br + '?')) return;
+  lancar({ tipo: 'delRev', data: br, idx: idx, vlt: '0' + g });
+}
+function apagarFalha(br, cod) {
+  if (!confirm('Apagar a falha ' + cod + ' de ' + br + '?')) return;
+  lancar({ tipo: 'delFalha', data: br, codigo: cod });
+}
+
+function descFalha(c) { var m = c.match(/^(\d)(g|pp)(\d)$/); return m ? 'VLT 0' + m[1] + ' ' + (m[2] === 'g' ? 'gerador' : 'powerpack') + ' ' + m[3] : c; }
+
+function desenharMes() {
+  var box = el('listaMes');
+  if (!dados) { box.innerHTML = '<div class="vazio">' + (cfg.url ? 'Sem dados ainda. Toque em "Sincronizar" lá em cima.' : 'Comece em ⚙️ Config.: cole o endereço da planilha e o PIN.') + '</div>'; return; }
+  var html = '', hoje = isoParaBr(hojeISO());
+  dados.dias.slice().reverse().forEach(function(d) {
+    var chips = '';
+    d.rev.forEach(function(v, c) {
+      String(v || '').replace(/\D/g, '').split('').forEach(function(g) {
+        var err = conflitos(d.data, c, g).filter(function(m) { return m.indexOf(TIPOS[c] + ' em ' + d.data) < 0; }).length ? ' err' : '';
+        chips += '<span class="chip' + err + '">' + TIPOS_ROT[c] + ' · VLT 0' + g + '<button onclick="apagarRev(\'' + d.data + '\',' + c + ',\'' + g + '\')">✕</button></span>';
+      });
+    });
+    (d.falhas || '').split('|').filter(String).forEach(function(cod) {
+      chips += '<span class="chip f">🔧 ' + esc(descFalha(cod)) + '<button onclick="apagarFalha(\'' + d.data + '\',\'' + esc(cod) + '\')">✕</button></span>';
+    });
+    if (!chips && d.data !== hoje) return;
+    var w = brParaDate(d.data).getDay();
+    html += '<div class="sec"><div class="dia"><span>' + d.data.slice(0, 5) + (d.data === hoje ? ' · hoje' : '') + '</span><span class="ds">' + SEMANA[w] + '</span></div>' +
+            '<div class="chips">' + (chips || '<span style="color:#888;font-size:13px">Nada lançado</span>') + '</div></div>';
+  });
+  box.innerHTML = html || '<div class="vazio">Nenhum lançamento neste mês.</div>';
+}
+
+var timersIns = {};
+function desenharInsumos() {
+  var box = el('listaIns');
+  if (!dados) { box.innerHTML = '<div class="vazio">Sem dados da planilha ainda.</div>'; return; }
+  if (document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('qtdIns')) return;   // não redesenha enquanto digita
+  box.innerHTML = dados.insumos.map(function(it, k) {
+    return '<div class="ins"><div class="n">' + esc(it.nome) + '</div>' +
+           '<button onclick="passo(' + k + ',-1)">−</button>' +
+           '<input class="qtdIns" inputmode="decimal" data-k="' + k + '" value="' + esc(it.qtd || '') + '">' +
+           '<button onclick="passo(' + k + ',1)">+</button><div class="u">' + it.un + '</div></div>';
+  }).join('');
+  box.querySelectorAll('.qtdIns').forEach(function(x) {
+    x.onchange = function() { gravarInsumo(+x.dataset.k, x.value.trim()); };
+  });
+}
+function numIns(v) { var n = parseFloat(String(v || '').replace(',', '.')); return isNaN(n) ? 0 : n; }
+function passo(k, d) {
+  var novo = Math.max(0, numIns(dados.insumos[k].qtd) + d);
+  gravarInsumo(k, novo ? String(novo).replace('.', ',') : '');
+}
+function gravarInsumo(k, valor) {
+  if (valor !== '' && !/^\d+([.,]\d+)?$/.test(valor)) { toast('⚠️ Digite só números'); desenharInsumos(); return; }
+  dados.insumos[k].qtd = valor; desenharInsumos(); vibrar(10);
+  clearTimeout(timersIns[k]);   // espera parar de tocar no +/− antes de mandar
+  timersIns[k] = setTimeout(function() { lancar({ tipo: 'setInsumo', idx: k, valor: valor }); }, 900);
+}
+
+function desenharTudo() {
+  el('titulo').textContent = 'OS VLT' + (dados && dados.mes ? ' · ' + dados.mes : '');
+  el('subtitulo').textContent = dados && dados.dias.length ? dados.dias[0].data + ' a ' + dados.dias[dados.dias.length - 1].data : 'Revisões, compras e falhas';
+  desenharMes(); desenharInsumos(); checarFalha(); checarRevisao();
+}
+
+function irPara(t) {
+  document.querySelectorAll('.tela').forEach(function(x) { x.classList.toggle('on', x.id === t); });
+  document.querySelectorAll('nav button').forEach(function(b) { b.classList.toggle('on', b.dataset.t === t); });
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(function(b) { b.onclick = function() { irPara(b.dataset.t); }; });
+
+// ===================== RESUMOS (mesmo formato da planilha) =====================
+function fmt(dt) { return ('0' + dt.getDate()).slice(-2) + '/' + ('0' + (dt.getMonth() + 1)).slice(-2) + '/' + dt.getFullYear(); }
+function cabecalho(t) { return t + (dados.mes ? ' — ' + dados.mes : '') + ' (' + dados.dias[0].data + ' a ' + dados.dias[dados.dias.length - 1].data + ')\n\n'; }
+function resumoRev() {
+  var ev = {};
+  dados.dias.forEach(function(d) { d.rev.forEach(function(v, c) { String(v || '').replace(/\D/g, '').split('').forEach(function(g) { (ev[g] = ev[g] || []).push({ dt: brParaDate(d.data), t: TIPOS[c] }); }); }); });
+  var out = [];
+  Object.keys(ev).sort(function(a, b) { return a - b; }).forEach(function(g) {
+    var ini = brParaDate(dados.dias[0].data);
+    ev[g].sort(function(a, b) { return a.dt - b.dt; }).forEach(function(e) {
+      out.push('VLT ' + g + ' ' + e.t + ': ' + (ini.getTime() === e.dt.getTime() ? fmt(e.dt) : 'entre ' + fmt(ini) + ' e ' + fmt(e.dt)));
+      ini = new Date(e.dt); ini.setDate(ini.getDate() + 1);
+    });
+  });
+  return out.length ? cabecalho('Resumo das revisões preventivas realizadas') + out.join('\n') : '';
+}
+function resumoIns() {
+  var out = dados.insumos.filter(function(i) { return i.qtd; }).map(function(i) { return i.nome + ': ' + i.qtd; });
+  return out.length ? cabecalho('Resumo dos insumos adquiridos') + out.join('\n') : '';
+}
+function resumoFal() {
+  var out = [];
+  dados.dias.forEach(function(d) { var l = (d.falhas || '').split('|').filter(String); if (l.length) out.push(d.data + ': ' + l.map(descFalha).join(', ')); });
+  return out.length ? cabecalho('Resumo das falhas que tiraram um sistema de operação logo depois da revisão preventiva') + out.join('\n') : '';
+}
+function copiar(qual) {
+  if (!dados) { toast('Sem dados ainda'); return; }
+  var t = qual === 'rev' ? resumoRev() : (qual === 'ins' ? resumoIns() : resumoFal());
+  if (!t) { toast('ℹ️ Nada lançado'); return; }
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function() { vibrar(30); toast('✅ Resumo copiado'); })
+    .catch(function() { prompt('Copie o texto:', t); });
+}
+
+// ===================== CONFIGURAÇÃO =====================
+function salvarConfig() {
+  cfg.url = el('cUrl').value.trim(); cfg.pin = el('cPin').value.trim();
+  gravarLocal('cfg', cfg);
+  el('cInfo').textContent = '⏳ Testando…';
+  carregarDaPlanilha().then(function(d) {
+    dados = d; gravarLocal('dados', dados); desenharTudo(); statusSync();
+    el('cInfo').textContent = '✅ Ligado à planilha · mês ' + (d.mes || '?') + ' · ' + d.dias.length + ' dias';
+    vibrar(60); setTimeout(function() { irPara('t-mes'); }, 900);
+  }).catch(function(e) { el('cInfo').textContent = '❌ ' + e.message; statusSync('erro'); });
+}
+
+// ===================== INSTALAR (1 aviso por dia) =====================
+var pedidoInstalar = null;
+function jaInstalado() { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone; }
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault(); pedidoInstalar = e;
+  if (!jaInstalado() && ler('avisoInstalar', '') !== hojeISO()) el('instalar').style.display = 'block';
+});
+function instalar() { el('instalar').style.display = 'none'; gravarLocal('avisoInstalar', hojeISO()); if (pedidoInstalar) pedidoInstalar.prompt(); }
+function fecharInstalar() { el('instalar').style.display = 'none'; gravarLocal('avisoInstalar', hojeISO()); }
+
+// ===================== INÍCIO =====================
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function() {});
+el('cUrl').value = cfg.url; el('cPin').value = cfg.pin;
+montarFormularios(); desenharTudo(); statusSync();
+if (!cfg.url || !cfg.pin) irPara('t-cfg'); else sincronizar(false);
+window.addEventListener('online', function() { sincronizar(false); });
+document.addEventListener('visibilitychange', function() { if (!document.hidden) sincronizar(false); });
+setInterval(function() { if (!document.hidden) sincronizar(false); }, ATUALIZAR_A_CADA_MS);
+</script>
+</body>
+</html>
