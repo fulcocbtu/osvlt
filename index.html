@@ -123,6 +123,15 @@
     </div>
     <p class="ajuda" id="evStatus"></p>
     <div id="evMsgs"></div>
+    <datalist id="evAutores"></datalist>
+    <div class="sec" id="evDataLote" style="display:none">
+      <div style="font-size:13px;color:#ffd36b;margin-bottom:6px">O print não mostra o dia das mensagens. Escolha o dia:</div>
+      <div class="grade g3">
+        <button class="op" onclick="evDataEmLote(0)">Hoje</button>
+        <button class="op" onclick="evDataEmLote(1)">Ontem</button>
+        <input type="date" id="evDataLoteIn" onchange="evDataEmLote(-1)" style="font-size:14px;padding:8px">
+      </div>
+    </div>
     <button class="sec2" style="width:100%" onclick="evNovaMsg()">➕ Digitar uma mensagem</button>
 
     <label class="rot">Grupo do WhatsApp</label>
@@ -611,6 +620,10 @@ function evMostrarCaixaColar(msg) {
   el('evColaBox').style.display = 'block'; el('evStatus').textContent = msg; el('evCola').focus();
 }
 function evUsarTexto(t) {
+  if (/^\s*https?:\/\/\S+\s*$/.test(t)) {
+    evMostrarCaixaColar('⚠️ O que está copiado é um link, não uma mensagem. No WhatsApp: segure a mensagem → Copiar.');
+    return;
+  }
   var r = EV.parseColado(t);
   if (!r.mensagens.length) { toast('Nada para ler no texto colado'); return; }
   el('evColaBox').style.display = 'none'; el('evCola').value = '';
@@ -670,11 +683,11 @@ function evLerPrint(blob) {
   prepararOCR(false).then(function(w) {
     return prepararImagem(blob).then(function(c) { cv = c; return w.recognize(c); });
   }).then(function(r) {
-    var o = EV.parseOCR(r.data.text || '', new Date());
+    var o = EV.parseOCR(r.data.text || '', new Date(), grupos);
     if (!o.mensagens.length) { el('evStatus').textContent = '⚠️ Não achei mensagens no print. Tente outro print ou cole o texto.'; return; }
     evReceber(o.mensagens, o.grupo, '✅ Li ' + o.mensagens.length + ' mensagem(ns) do print. Desmarque as que não servem e confira tudo.');
   }).catch(function(e) {
-    if (!/leitor/.test(el('evStatus').textContent)) el('evStatus').textContent = '❌ Erro ao ler o print: ' + e.message;
+    if (!/Não deu para preparar/.test(el('evStatus').textContent)) el('evStatus').textContent = '❌ Não consegui ler esse print (' + e.message + '). Tente outro print ou use "Colar do WhatsApp".';
   }).then(function() {
     // descarta o print: nada fica guardado
     if (cv) { cv.width = cv.height = 0; cv = null; }
@@ -698,7 +711,10 @@ function evDoCompartilhar() {
 
 // ---- Junta o que foi lido na tela ----
 function evReceber(lista, grupoLido, status) {
-  lista.forEach(function(m) { m.usar = true; ev.msgs.push(m); });
+  if (ev.msgs.length && !confirm('Juntar com as mensagens que já estão na tela?\n\nOK = juntar · Cancelar = substituir')) ev.msgs = [];
+  // marca só as mensagens que falam de um VLT ou sistema (se nenhuma falar, marca todas)
+  var relevantes = lista.filter(function(m) { var x = EV.sugerirFalha(m.texto); return x.vlt || x.sis; });
+  lista.forEach(function(m) { m.usar = !relevantes.length || relevantes.indexOf(m) >= 0; ev.msgs.push(m); });
   if (grupoLido && !el('evGrupo').value.trim()) {
     var conhecido = grupos.filter(function(g) { return g.toLowerCase() === grupoLido.toLowerCase(); })[0];
     el('evGrupo').value = conhecido || grupoLido;
@@ -707,7 +723,7 @@ function evReceber(lista, grupoLido, status) {
     if (c2) el('evGrupo').value = c2;
   }
   // sugestão de falha pelo texto (só se ainda não escolhida)
-  var s = EV.sugerirFalha(lista.map(function(m) { return m.texto; }).join(' '));
+  var s = EV.sugerirFalha(lista.filter(function(m) { return m.usar; }).map(function(m) { return m.texto; }).join(' '));
   var sugeriu = [];
   if (!ev.vlt && s.vlt) { ev.vlt = s.vlt; evMarcar('evVlt', VLTS.indexOf(s.vlt)); sugeriu.push('VLT ' + s.vlt); }
   if (!ev.sis && s.sis) { ev.sis = s.sis; evMarcar('evSis', SIS_EV.map(function(x) { return x.k; }).indexOf(s.sis)); sugeriu.push(SIS_EV.filter(function(x) { return x.k === s.sis; })[0].rot); }
@@ -720,15 +736,28 @@ function evReceber(lista, grupoLido, status) {
 
 function evNovaMsg() { ev.msgs.push({ texto: '', autor: '', hora: '', data: '', usar: true }); evDesenharMsgs(); evChecar(); }
 
+function evDataEmLote(modo) {
+  var d = new Date(); if (modo === 1) d.setDate(d.getDate() - 1);
+  var br = modo === -1 ? (el('evDataLoteIn').value ? isoParaBr(el('evDataLoteIn').value) : '') : isoParaBr(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2));
+  if (!br) return;
+  ev.msgs.forEach(function(m) { if (!m.data) m.data = br; });
+  if (!el('evData').value && diaDe(br)) el('evData').value = brParaIso(br);
+  vibrar(15); evDesenharMsgs(); evChecar();
+}
+
 function evDesenharMsgs() {
   var box = el('evMsgs');
+  // nomes já vistos (para escolher o autor com um toque)
+  var nomes = {}; ev.msgs.forEach(function(m) { if (m.autor) nomes[m.autor] = 1; });
+  ler('autores', []).forEach(function(a) { nomes[a] = 1; });
+  el('evAutores').innerHTML = Object.keys(nomes).map(function(n) { return '<option value="' + esc(n) + '">'; }).join('');
   box.innerHTML = ev.msgs.map(function(m, i) {
     return '<div class="msg' + (m.usar ? '' : ' off') + '">' +
       '<div class="topo"><label><input type="checkbox" data-i="' + i + '" class="evUsar"' + (m.usar ? ' checked' : '') + '> Mensagem ' + (i + 1) + '</label>' +
       '<button class="sec2" style="padding:4px 10px" onclick="ev.msgs.splice(' + i + ',1);evDesenharMsgs();evChecar()">✕</button></div>' +
       '<textarea rows="2" data-i="' + i + '" data-c="texto" placeholder="Texto da mensagem">' + esc(m.texto) + '</textarea>' +
       '<div class="linha3">' +
-        '<input data-i="' + i + '" data-c="autor" placeholder="Autor" value="' + esc(m.autor) + '">' +
+        '<input data-i="' + i + '" data-c="autor" list="evAutores" placeholder="Autor" value="' + esc(m.autor) + '">' +
         '<input data-i="' + i + '" data-c="hora" inputmode="numeric" placeholder="hh:mm" value="' + esc(m.hora) + '">' +
         '<input type="date" data-i="' + i + '" data-c="dataIso" value="' + (m.data ? brParaIso(m.data) : '') + '">' +
       '</div></div>';
@@ -780,6 +809,7 @@ function evChecar() {
     if (!m.data) faltas.push('data da mensagem ' + n);
     if (/\[?a informar\]?|\?\?\?/i.test(m.texto + m.autor)) faltas.push('campo provisório na mensagem ' + n);
   });
+  el('evDataLote').style.display = usadas.some(function(m) { return !m.data; }) ? 'block' : 'none';
   if (!grupo) faltas.push('nome do grupo');
   el('evGrupo').classList.toggle('falta', !grupo);
   var iso = el('evData').value, br = iso ? isoParaBr(iso) : '';
@@ -828,6 +858,9 @@ function evSalvar() {
   // lembra o grupo
   if (grupos.indexOf(grupo) < 0) { grupos.push(grupo); gravarLocal('grupos', grupos); el('cGrupos').value = grupos.join('\n'); }
   ultimoGrupo = grupo; gravarLocal('ultimoGrupo', grupo);
+  var aut = ler('autores', []);
+  ev.msgs.forEach(function(m) { if (m.usar && m.autor && aut.indexOf(m.autor.trim()) < 0) aut.unshift(m.autor.trim()); });
+  gravarLocal('autores', aut.slice(0, 30));
   vibrar(60); toast(navigator.onLine ? '✅ Evidência gravada' : '⏳ Evidência na fila, envia quando tiver internet', 3000);
   evLimpar(); irPara('t-mes');
 }

@@ -98,43 +98,88 @@ var EV = (function() {
     return ws.every(function(w) { return /^[A-ZÀ-Ý][A-Za-zÀ-ÿ'.]*$/.test(w); });
   }
 
-  var RUIDO = /criptografia|protegidas com|voce adicionou|entrou usando|saiu$|removeu|mudou o (nome|icone)|criou o grupo|mensagem apagada|esta mensagem foi apagada|^digite uma mensagem|^mensagem$/i;
+  var RUIDO = /criptografia|protegidas com|voce adicionou|entrou usando|saiu$|removeu|mudou o (nome|icone)|criou o grupo|mensagem apagada|esta mensagem foi apagada|^digite uma mensagem|^mensagem$|^encaminhada$/i;
 
-  function parseOCR(texto, hoje) {
+  function letras(l) { return (String(l).match(/[A-Za-zÀ-ÿ]/g) || []).length; }
+  // linha que é sujeira do print (ícones, reações, papel de parede, barra de digitar)
+  function lixo(l) {
+    var sa = semAcento(l).toLowerCase().trim();
+    if (letras(l) < 3) return true;
+    if (/^\W*mensagem\b/.test(sa) || /\bonline$|^\d+ online|^visto por|^digitando/.test(sa)) return true;
+    var ts = l.split(/\s+/).filter(String);
+    var curtos = ts.filter(function(t) { return letras(t) <= 1; }).length;
+    return ts.length >= 2 && curtos / ts.length > 0.6;
+  }
+  // tira símbolos/letras soltas antes do nome ("& Lima Agente", "e Jânio CCO")
+  function semPrefixo(l) { return String(l).replace(/^(?:\S{1,2}\s+)+(?=[A-ZÀ-Ý~+])/, '').replace(/^[^A-Za-zÀ-ÿ~+]+/, '').trim(); }
+
+  function normGrupo(s) { return semAcento(s).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+  function distancia(a, b) {
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) d[i] = [i];
+    for (j = 0; j <= b.length; j++) d[0][j] = j;
+    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++)
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  }
+  // procura um dos grupos cadastrados no topo do print (tolera erros do leitor)
+  function acharGrupoConhecido(linhas, conhecidos) {
+    var melhor = null, nota = 1;
+    linhas.forEach(function(l) {
+      var nl = normGrupo(l);
+      (conhecidos || []).forEach(function(g) {
+        var ng = normGrupo(g);
+        if (ng.length < 3) return;
+        if (nl.indexOf(ng) >= 0) { melhor = g; nota = 0; return; }
+        for (var k = 0; k + ng.length <= nl.length + 2; k++) {
+          var r = distancia(ng, nl.substr(Math.max(0, k), ng.length)) / ng.length;
+          if (r < nota && r <= 0.3) { nota = r; melhor = g; }
+        }
+      });
+    });
+    return melhor;
+  }
+
+  function parseOCR(texto, hoje, gruposConhecidos) {
     hoje = hoje || new Date();
     var linhas = limpar(texto).split('\n').map(function(l) { return l.replace(/\s+/g, ' ').trim(); }).filter(String);
     var grupo = '', ini = 0;
 
-    // barra de status (relógio, bateria) nas primeiras linhas
-    while (ini < linhas.length && ini < 2 && /^\d{1,2}[:.]\d{2}\b/.test(linhas[ini]) && linhas[ini].replace(/[^A-Za-zÀ-ÿ]/g, '').length < 6) ini++;
+    // barra de status do celular (começa com o relógio)
+    if (linhas.length && /^\d{1,2}[:.]\d{2}\b/.test(linhas[0])) ini = 1;
 
-    // nome do grupo: primeira linha "de texto" no topo
+    // nome do grupo: primeiro tenta os grupos cadastrados; senão, a 1ª linha de texto do topo
+    var topo = linhas.slice(ini, ini + 4);
+    var conhecido = acharGrupoConhecido(topo, gruposConhecidos);
     for (var k = ini; k < Math.min(linhas.length, ini + 4); k++) {
-      var c = linhas[k].replace(/^[<←‹«(\s\d]+/, '').replace(/[>»)\s]+$/, '').trim();
-      var sa = semAcento(c).toLowerCase();
-      if (c.replace(/[^A-Za-zÀ-ÿ]/g, '').length < 3) continue;
-      if (dataPorCabecalho(c, hoje)) break;
-      if (/(\d{1,2})[:.](\d{2})\s*\S{0,3}$/.test(c)) break;
-      if (/^(online|digitando|gravando|visto por|toque |clique )/.test(sa)) continue;
-      if (/,/.test(c) && k > ini) continue;   // lista de participantes ("João, Maria, Você")
+      var c = semPrefixo(linhas[k]).replace(/[\s\W\d]+$/, '').trim();
+      if (dataPorCabecalho(c, hoje) || /(\d{1,2})[:.](\d{2})\s*\S{0,3}$/.test(linhas[k])) break;
+      if (letras(c) < 3 || lixo(linhas[k])) continue;
       grupo = c; ini = k + 1; break;
     }
-    // pula a linha de participantes logo abaixo do nome
-    if (grupo && linhas[ini] && /,|toque para|clique para|online|visto por/i.test(semAcento(linhas[ini]))) ini++;
+    if (conhecido) grupo = conhecido;
+    // pula participantes / "2 online" logo abaixo do nome
+    while (ini < linhas.length && /,|toque para|clique para|online|visto por|digitando/i.test(semAcento(linhas[ini]))) ini++;
 
     var msgs = [], buffer = [], dataAtual = '';
     for (var i = ini; i < linhas.length; i++) {
       var l = linhas[i];
-      var dh = dataPorCabecalho(l, hoje);
+      var dh = dataPorCabecalho(l, hoje) || dataPorCabecalho(semPrefixo(l), hoje);
       if (dh) { dataAtual = dh; buffer = []; continue; }
       if (RUIDO.test(semAcento(l))) { buffer = []; continue; }
-      // hora no fim da linha ("07:42", "07.42" ou "0742" quando o OCR perde os dois-pontos)
+      // hora no fim da linha ("07:42", "07.42" ou "0742" quando o leitor perde os dois-pontos)
       var m = l.match(/^(.*?)\s*(\d{1,2})[:.](\d{2})\s*\S{0,3}$/) || l.match(/^(.*\S)\s+([01]\d|2[0-3])([0-5]\d)\s*\S{0,2}$/) || l.match(/^()([01]\d|2[0-3])([0-5]\d)$/);
+      if (m && !/[:.]/.test(l.slice(-6)) && /\b(?:de|\/)\s*\d{4}$/i.test(l)) m = null;   // "... de 2026" não é hora
       var hora = m ? horaOk(m[2], m[3]) : '';
       if (hora) {
         var partes = buffer.concat(m[1] ? [m[1]] : []);
+        // autor: a última linha com cara de nome antes do texto (o que vem antes dela é sujeira)
         var autor = '';
-        if (partes.length > 1 && pareceAutor(partes[0])) autor = limparAutor(partes.shift());
+        for (var j = partes.length - 2; j >= 0; j--) {
+          var cand = semPrefixo(partes[j]);
+          if (pareceAutor(cand)) { autor = limparAutor(cand); partes = partes.slice(j + 1); break; }
+        }
+        partes = partes.filter(function(x) { return !lixo(x); });
         var t = partes.join(' ').trim();
         if (t) msgs.push({ data: dataAtual, hora: hora, autor: autor, texto: t });
         buffer = [];
