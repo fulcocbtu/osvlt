@@ -87,12 +87,12 @@
 
   <!-- MÊS -->
   <section class="tela on" id="t-mes">
+    <button class="salvar" style="margin:0 0 12px" onclick="evAbrir({})">📎 Colar evidência do WhatsApp</button>
     <div id="listaMes"></div>
     <div class="acoes">
       <button class="sec2" onclick="copiar('rev')">📋 Copiar resumo das revisões</button>
       <button class="sec2" onclick="copiar('ins')">📋 Copiar resumo dos insumos</button>
       <button class="sec2" onclick="copiar('fal')">📋 Copiar resumo das falhas</button>
-      <button class="sec2" onclick="evAbrir({})">📎 Anexar evidência do WhatsApp a uma falha</button>
     </div>
   </section>
 
@@ -111,12 +111,8 @@
   <!-- EVIDÊNCIA DO WHATSAPP -->
   <section class="tela" id="t-evid">
     <h2>📎 Evidência do WhatsApp</h2>
-    <p class="ajuda" style="margin-top:-6px">Só o texto vai para a planilha. O print é lido no celular e descartado.</p>
-    <div class="grade g2">
-      <button class="op" onclick="evColar()">📋 Colar do WhatsApp</button>
-      <button class="op" onclick="el('evArq').click()">🖼️ Escolher print</button>
-    </div>
-    <input type="file" id="evArq" accept="image/*" style="display:none">
+    <button class="salvar" style="margin-top:4px" onclick="evColar()">📋 Colar mensagem do WhatsApp</button>
+    <p class="ajuda">No WhatsApp: segure a mensagem (e toque nas outras, se forem várias) → <b>Copiar</b>. Depois toque no botão acima.</p>
     <div id="evColaBox" style="display:none">
       <textarea class="cola" id="evCola" rows="4" placeholder="Toque e segure aqui → Colar"></textarea>
       <button class="sec2" style="width:100%;margin-top:6px" onclick="evUsarTexto(el('evCola').value)">Usar o texto colado</button>
@@ -125,14 +121,13 @@
     <div id="evMsgs"></div>
     <datalist id="evAutores"></datalist>
     <div class="sec" id="evDataLote" style="display:none">
-      <div style="font-size:13px;color:#ffd36b;margin-bottom:6px">O print não mostra o dia das mensagens. Escolha o dia:</div>
+      <div style="font-size:13px;color:#ffd36b;margin-bottom:6px">A mensagem colada veio sem o dia. Escolha o dia:</div>
       <div class="grade g3">
         <button class="op" onclick="evDataEmLote(0)">Hoje</button>
         <button class="op" onclick="evDataEmLote(1)">Ontem</button>
         <input type="date" id="evDataLoteIn" onchange="evDataEmLote(-1)" style="font-size:14px;padding:8px">
       </div>
     </div>
-    <button class="sec2" style="width:100%" onclick="evNovaMsg()">➕ Digitar uma mensagem</button>
 
     <label class="rot">Grupo do WhatsApp</label>
     <div id="evGrupos"></div>
@@ -180,21 +175,20 @@
     <label class="rot" style="margin-top:24px">Grupos do WhatsApp (um por linha)</label>
     <textarea class="cola" id="cGrupos" rows="4" placeholder="Manutenção VLT"></textarea>
     <button class="sec2" style="width:100%;margin-top:6px" onclick="salvarGrupos()">Salvar grupos</button>
-    <button class="sec2" style="width:100%;margin-top:10px" onclick="prepararOCR(true)">📥 Preparar leitor de prints para usar sem internet</button>
-    <p class="ajuda" id="cOcr"></p>
   </section>
 </main>
 
 <nav>
   <button class="on" data-t="t-mes"><span>🗓️</span>Mês</button>
   <button data-t="t-falha"><span>🔧</span>Falha</button>
+  <button data-t="t-evid"><span>📎</span>Evidência</button>
   <button data-t="t-rev"><span>📅</span>Revisão</button>
   <button data-t="t-ins"><span>🧪</span>Compras</button>
   <button data-t="t-cfg"><span>⚙️</span>Config.</button>
 </nav>
 <div id="toast"></div>
 
-<script src="evidencia.js"></script>
+<script src="evidencia.js?v=7"></script>
 <script>
 // ===================== CONFIGURAÇÃO =====================
 var VLTS = ['04', '06', '07', '08'];
@@ -501,7 +495,9 @@ function irPara(t) {
   document.querySelectorAll('nav button').forEach(function(b) { b.classList.toggle('on', b.dataset.t === t); });
   window.scrollTo(0, 0);
 }
-document.querySelectorAll('nav button').forEach(function(b) { b.onclick = function() { irPara(b.dataset.t); }; });
+document.querySelectorAll('nav button').forEach(function(b) {
+  b.onclick = function() { if (b.dataset.t === 't-evid' && !el('t-evid').classList.contains('on')) evAbrir({}); else irPara(b.dataset.t); };
+});
 
 // ===================== RESUMOS (mesmo formato da planilha) =====================
 function fmt(dt) { return ('0' + dt.getDate()).slice(-2) + '/' + ('0' + (dt.getMonth() + 1)).slice(-2) + '/' + dt.getFullYear(); }
@@ -577,10 +573,6 @@ function evMontar() {
   botoes('evSis', SIS_EV.map(function(x) { return x.rot; }), function(i) { ev.sis = SIS_EV[i].k; ev.sugerido = false; evChecar(); });
   el('evData').onchange = evChecar;
   el('evGrupo').oninput = function() { evDesenharGrupos(); evChecar(); };
-  el('evArq').onchange = function() {
-    var f = el('evArq').files[0];
-    if (f) evLerPrint(f);
-  };
 }
 
 function evLimpar() {
@@ -631,84 +623,6 @@ function evUsarTexto(t) {
                                          : 'ℹ️ Veio só o texto: preencha autor, hora e data.');
 }
 
-// ---- Entradas 2 e 3: print (compartilhado ou da galeria) com OCR no celular ----
-var ocrWorker = null, ocrCarregando = null;
-var TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-function carregarScript(url) {
-  return new Promise(function(ok, falha) {
-    if (window.Tesseract) return ok();
-    var sc = document.createElement('script'); sc.src = url; sc.onload = ok;
-    sc.onerror = function() { falha(new Error('sem internet para baixar o leitor')); };
-    document.head.appendChild(sc);
-  });
-}
-function prepararOCR(manual) {
-  if (ocrWorker) { if (manual) el('cOcr').textContent = '✅ Leitor de prints pronto (funciona sem internet).'; return Promise.resolve(ocrWorker); }
-  if (ocrCarregando) return ocrCarregando;
-  var info = manual ? el('cOcr') : el('evStatus');
-  info.textContent = '⏳ Preparando o leitor de prints (na 1ª vez baixa alguns MB)…';
-  ocrCarregando = carregarScript(TESS_URL).then(function() {
-    return Tesseract.createWorker('por', 1, {
-      logger: function(m) { if (m.status === 'recognizing text') el('evStatus').textContent = '⏳ Lendo o print… ' + Math.round(m.progress * 100) + '%'; }
-    });
-  }).then(function(w) {
-    ocrWorker = w; ocrCarregando = null;
-    if (manual) el('cOcr').textContent = '✅ Leitor de prints pronto. Depois disso ele funciona sem internet.';
-    return w;
-  }).catch(function(e) {
-    ocrCarregando = null;
-    info.textContent = '❌ Não deu para preparar o leitor (' + e.message + '). Use "Colar do WhatsApp" ou tente com internet.';
-    throw e;
-  });
-  return ocrCarregando;
-}
-
-// Deixa o print mais legível: tons de cinza e, se for tema escuro, inverte
-function prepararImagem(blob) {
-  return createImageBitmap(blob).then(function(bmp) {
-    var fator = Math.min(1, 1600 / bmp.width), cv = document.createElement('canvas');
-    cv.width = Math.round(bmp.width * fator); cv.height = Math.round(bmp.height * fator);
-    var cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0, cv.width, cv.height); bmp.close && bmp.close();
-    var img = cx.getImageData(0, 0, cv.width, cv.height), p = img.data, soma = 0;
-    for (var i = 0; i < p.length; i += 4) { var y = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]; p[i] = p[i + 1] = p[i + 2] = y; soma += y; }
-    if (soma / (p.length / 4) < 110) for (var j = 0; j < p.length; j += 4) { p[j] = p[j + 1] = p[j + 2] = 255 - p[j]; }
-    cx.putImageData(img, 0, 0);
-    return cv;
-  });
-}
-
-function evLerPrint(blob) {
-  el('evStatus').textContent = '⏳ Lendo o print…';
-  var cv = null;
-  prepararOCR(false).then(function(w) {
-    return prepararImagem(blob).then(function(c) { cv = c; return w.recognize(c); });
-  }).then(function(r) {
-    var o = EV.parseOCR(r.data.text || '', new Date(), grupos);
-    if (!o.mensagens.length) { el('evStatus').textContent = '⚠️ Não achei mensagens no print. Tente outro print ou cole o texto.'; return; }
-    evReceber(o.mensagens, o.grupo, '✅ Li ' + o.mensagens.length + ' mensagem(ns) do print. Desmarque as que não servem e confira tudo.');
-  }).catch(function(e) {
-    if (!/Não deu para preparar/.test(el('evStatus').textContent)) el('evStatus').textContent = '❌ Não consegui ler esse print (' + e.message + '). Tente outro print ou use "Colar do WhatsApp".';
-  }).then(function() {
-    // descarta o print: nada fica guardado
-    if (cv) { cv.width = cv.height = 0; cv = null; }
-    blob = null; el('evArq').value = '';
-  });
-}
-
-// Print recebido pelo "Compartilhar" do Android (o service worker deixou num cache temporário)
-function evDoCompartilhar() {
-  if (!/[?&]share=1/.test(location.search)) return;
-  history.replaceState(null, '', location.pathname);
-  if (!('caches' in window)) return;
-  caches.open('osvlt-share').then(function(c) {
-    return c.match('compartilhado').then(function(r) {
-      c.delete('compartilhado');           // apaga na hora
-      if (!r) { toast('O print compartilhado não chegou. Tente de novo.'); return; }
-      return r.blob().then(function(b) { evAbrir({}); evLerPrint(b); });
-    });
-  });
-}
-
 // ---- Junta o que foi lido na tela ----
 function evReceber(lista, grupoLido, status) {
   if (ev.msgs.length && !confirm('Juntar com as mensagens que já estão na tela?\n\nOK = juntar · Cancelar = substituir')) ev.msgs = [];
@@ -734,7 +648,6 @@ function evReceber(lista, grupoLido, status) {
   evDesenharGrupos(); evDesenharMsgs(); evChecar(); vibrar(30);
 }
 
-function evNovaMsg() { ev.msgs.push({ texto: '', autor: '', hora: '', data: '', usar: true }); evDesenharMsgs(); evChecar(); }
 
 function evDataEmLote(modo) {
   var d = new Date(); if (modo === 1) d.setDate(d.getDate() - 1);
@@ -763,8 +676,21 @@ function evDesenharMsgs() {
       '</div></div>';
   }).join('');
   box.querySelectorAll('[data-c]').forEach(function(x) {
+    x._msg = ev.msgs[+x.dataset.i];
     x.oninput = function() {
-      var m = ev.msgs[+x.dataset.i];
+      var m = x._msg;
+      if (ev.msgs.indexOf(m) < 0) return;          // campo antigo (a tela já foi redesenhada)
+      // colou "[29/12, 17:53] Jânio CCO: texto" dentro do campo → separa autor, hora e data sozinho
+      if (x.dataset.c === 'texto' && /^\s*\[\d{1,2}[\/:]/.test(x.value)) {
+        var r = EV.parseColado(x.value, new Date());
+        if (r.completo && r.mensagens.length) {
+          var i = ev.msgs.indexOf(m);
+          r.mensagens.forEach(function(n) { n.usar = true; });
+          ev.msgs.splice.apply(ev.msgs, [i, 1].concat(r.mensagens));
+          evDesenharMsgs(); evChecar(); vibrar(20);
+          return;
+        }
+      }
       if (x.dataset.c === 'dataIso') m.data = x.value ? isoParaBr(x.value) : '';
       else m[x.dataset.c] = x.value;
       evChecar();
@@ -877,7 +803,8 @@ el('cUrl').value = cfg.url; el('cPin').value = cfg.pin;
 el('cGrupos').value = grupos.join('\n');
 montarFormularios(); evMontar(); desenharTudo(); statusSync();
 if (!cfg.url || !cfg.pin) irPara('t-cfg'); else sincronizar(false);
-evDoCompartilhar();
+// limpa restos da leitura de prints (versão anterior)
+try { if ('caches' in window) { caches.delete('osvlt-ocr'); caches.delete('osvlt-share'); } indexedDB.deleteDatabase('keyval-store'); } catch (e) {}
 window.addEventListener('online', function() { sincronizar(false); });
 document.addEventListener('visibilitychange', function() { if (!document.hidden) sincronizar(false); });
 setInterval(function() { if (!document.hidden) sincronizar(false); }, ATUALIZAR_A_CADA_MS);

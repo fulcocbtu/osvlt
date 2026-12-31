@@ -1,5 +1,5 @@
 // =====================================================================
-//  EVIDÊNCIA DO WHATSAPP — leitura do texto colado e do print (OCR)
+//  EVIDÊNCIA DO WHATSAPP — leitura do texto copiado do WhatsApp
 //  Só funções de texto: não guardam nada. A tela fica no index.html.
 //
 //  Formato gravado na planilha (uma mensagem):
@@ -7,8 +7,6 @@
 //  Várias mensagens da mesma falha: separadas por "; "
 // =====================================================================
 var EV = (function() {
-  var MESES = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-  var SEMANA = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
 
   function p2(n) { return ('0' + n).slice(-2); }
   function fmtData(d) { return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear(); }
@@ -71,145 +69,6 @@ var EV = (function() {
     return { mensagens: msgs.filter(function(x) { return x.texto; }), completo: achouCabecalho };
   }
 
-  // ---------- 2) Texto lido do print (OCR) ----------
-  // Cabeçalho do dia: "HOJE", "ONTEM", "22 DE DEZEMBRO DE 2026", "22/12/2026", "SEGUNDA-FEIRA"
-  function dataPorCabecalho(linha, hoje) {
-    hoje = hoje || new Date();
-    var s = semAcento(linha).toLowerCase().replace(/[^a-z0-9\/ -]/g, ' ').replace(/\s+/g, ' ').trim();
-    var m;
-    if (/^hoje$/.test(s)) return fmtData(hoje);
-    if (/^ontem$/.test(s)) { var o = new Date(hoje); o.setDate(o.getDate() - 1); return fmtData(o); }
-    if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/))) return montarData(m[1], m[2], m[3]);
-    if ((m = s.match(/^(\d{1,2}) de ([a-z]+)(?: de (\d{4}))?$/))) {
-      var mes = MESES.indexOf(m[2]);
-      if (mes < 0) return '';
-      var ano = m[3] ? +m[3] : hoje.getFullYear();
-      if (!m[3] && mes > hoje.getMonth()) ano--;       // "22 de dezembro" visto em janeiro
-      return montarData(m[1], mes + 1, ano);
-    }
-    if ((m = s.match(/^(domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:[ -]feira)?$/))) {
-      var alvo = SEMANA.indexOf(m[1]), d = new Date(hoje);
-      for (var i = 1; i <= 7; i++) { d.setDate(d.getDate() - 1); if (d.getDay() === alvo) return fmtData(d); }
-    }
-    return '';
-  }
-
-  // Acha o cabeçalho do dia mesmo com sujeira em volta (ex.: sobre uma foto: "Fl &| Terça-feira N Em mm").
-  // Só vale se o resto da linha for só pedacinhos (até 2 letras), para não confundir com "na segunda o VLT…"
-  function cabecalhoNaLinha(l, hoje) {
-    var d = dataPorCabecalho(l, hoje);
-    if (d) return d;
-    var s = semAcento(l).toLowerCase();
-    var re = /(hoje|ontem|(?:domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:[ -]feira)?|\d{1,2} de [a-z]+(?: de \d{4})?|\d{1,2}\/\d{1,2}\/\d{2,4})/;
-    var m = s.match(re);
-    if (!m) return '';
-    var resto = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).split(/\s+/).filter(String);
-    if (resto.some(function(t) { return (t.match(/[a-z]/g) || []).length > 2 || /\d{1,2}[:.]\d{2}/.test(t); })) return '';
-    return dataPorCabecalho(m[0], hoje);
-  }
-
-  function pareceAutor(l) {
-    var s = l.replace(/^[~\-–•]\s*/, '').trim();
-    if (!s || s.length > 40) return false;
-    if (/^\+?\d[\d\s().-]{8,}$/.test(s)) return true;                     // telefone
-    if (/^[~\-–•]\s*[A-ZÀ-Ý]/.test(l.trim()) && s.split(/\s+/).length <= 4) return true;   // "~ João" (o OCR às vezes lê "~" como "-")
-    var ws = s.split(/\s+/);
-    if (ws.length > 4) return false;
-    return ws.every(function(w) { return /^[A-ZÀ-Ý][A-Za-zÀ-ÿ'.]*$/.test(w); });
-  }
-
-  var RUIDO = /criptografia|protegidas com|voce adicionou|entrou usando|saiu$|removeu|mudou o (nome|icone)|criou o grupo|mensagem apagada|esta mensagem foi apagada|^digite uma mensagem|^mensagem$|^encaminhada$/i;
-
-  function letras(l) { return (String(l).match(/[A-Za-zÀ-ÿ]/g) || []).length; }
-  // linha que é sujeira do print (ícones, reações, papel de parede, barra de digitar)
-  function lixo(l) {
-    var sa = semAcento(l).toLowerCase().trim();
-    if (letras(l) < 3) return true;
-    if (/^\W*mensagem\b/.test(sa) || /\bonline$|^\d+ online|^visto por|^digitando/.test(sa)) return true;
-    var ts = l.split(/\s+/).filter(String);
-    var curtos = ts.filter(function(t) { return letras(t) <= 1; }).length;
-    return ts.length >= 2 && curtos / ts.length > 0.6;
-  }
-  // tira símbolos/letras soltas antes do nome ("& Lima Agente", "e Jânio CCO")
-  function semPrefixo(l) { return String(l).replace(/^(?:\S{1,2}\s+)+(?=[A-ZÀ-Ý~+])/, '').replace(/^[^A-Za-zÀ-ÿ~+]+/, '').trim(); }
-
-  function normGrupo(s) { return semAcento(s).toLowerCase().replace(/[^a-z0-9]/g, ''); }
-  function distancia(a, b) {
-    var d = [], i, j;
-    for (i = 0; i <= a.length; i++) d[i] = [i];
-    for (j = 0; j <= b.length; j++) d[0][j] = j;
-    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++)
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    return d[a.length][b.length];
-  }
-  // procura um dos grupos cadastrados no topo do print (tolera erros do leitor)
-  function acharGrupoConhecido(linhas, conhecidos) {
-    var melhor = null, nota = 1;
-    linhas.forEach(function(l) {
-      var nl = normGrupo(l);
-      (conhecidos || []).forEach(function(g) {
-        var ng = normGrupo(g);
-        if (ng.length < 3) return;
-        if (nl.indexOf(ng) >= 0) { melhor = g; nota = 0; return; }
-        for (var k = 0; k + ng.length <= nl.length + 2; k++) {
-          var r = distancia(ng, nl.substr(Math.max(0, k), ng.length)) / ng.length;
-          if (r < nota && r <= 0.3) { nota = r; melhor = g; }
-        }
-      });
-    });
-    return melhor;
-  }
-
-  function parseOCR(texto, hoje, gruposConhecidos) {
-    hoje = hoje || new Date();
-    var linhas = limpar(texto).split('\n').map(function(l) { return l.replace(/\s+/g, ' ').trim(); }).filter(String);
-    var grupo = '', ini = 0;
-
-    // barra de status do celular (começa com o relógio)
-    if (linhas.length && /^\d{1,2}[:.]\d{2}\b/.test(linhas[0])) ini = 1;
-
-    // nome do grupo: primeiro tenta os grupos cadastrados; senão, a 1ª linha de texto do topo
-    var topo = linhas.slice(ini, ini + 4);
-    var conhecido = acharGrupoConhecido(topo, gruposConhecidos);
-    for (var k = ini; k < Math.min(linhas.length, ini + 4); k++) {
-      var c = semPrefixo(linhas[k]).replace(/[\s\W\d]+$/, '').trim();
-      if (cabecalhoNaLinha(linhas[k], hoje) || /(\d{1,2})[:.](\d{2})\s*\S{0,3}$/.test(linhas[k])) break;
-      if (letras(c) < 3 || lixo(linhas[k])) continue;
-      grupo = c; ini = k + 1; break;
-    }
-    if (conhecido) grupo = conhecido;
-    // pula participantes / "2 online" logo abaixo do nome
-    while (ini < linhas.length && /,|toque para|clique para|online|visto por|digitando/i.test(semAcento(linhas[ini]))) ini++;
-
-    var msgs = [], buffer = [], dataAtual = '';
-    for (var i = ini; i < linhas.length; i++) {
-      var l = linhas[i];
-      var dh = cabecalhoNaLinha(l, hoje) || dataPorCabecalho(semPrefixo(l), hoje);
-      if (dh) { dataAtual = dh; buffer = []; continue; }
-      if (RUIDO.test(semAcento(l))) { buffer = []; continue; }
-      // hora no fim da linha ("07:42", "07.42" ou "0742" quando o leitor perde os dois-pontos)
-      var m = l.match(/^(.*?)\s*(\d{1,2})[:.](\d{2})\s*\S{0,3}$/) || l.match(/^(.*\S)\s+([01]\d|2[0-3])([0-5]\d)\s*\S{0,2}$/) || l.match(/^()([01]\d|2[0-3])([0-5]\d)$/);
-      if (m && !/[:.]/.test(l.slice(-6)) && /\b(?:de|\/)\s*\d{4}$/i.test(l)) m = null;   // "... de 2026" não é hora
-      var hora = m ? horaOk(m[2], m[3]) : '';
-      if (hora) {
-        var partes = buffer.concat(m[1] ? [m[1]] : []);
-        // autor: a última linha com cara de nome antes do texto (o que vem antes dela é sujeira)
-        var autor = '';
-        for (var j = partes.length - 2; j >= 0; j--) {
-          var cand = semPrefixo(partes[j]);
-          if (pareceAutor(cand)) { autor = limparAutor(cand); partes = partes.slice(j + 1); break; }
-        }
-        partes = partes.filter(function(x) { return !lixo(x); });
-        var t = partes.join(' ').trim();
-        if (t) msgs.push({ data: dataAtual, hora: hora, autor: autor, texto: t });
-        buffer = [];
-      } else {
-        buffer.push(l);
-      }
-    }
-    return { mensagens: msgs, grupo: grupo };
-  }
-
   // ---------- 3) Sugestão de falha pelo texto ----------
   function sugerirFalha(texto) {
     var s = ' ' + semAcento(texto).toLowerCase() + ' ';
@@ -232,7 +91,6 @@ var EV = (function() {
     return '"' + t + '" – ' + msg.autor.trim() + ' ' + msg.hora + ', ' + msg.data + ', grupo "' + String(grupo).trim() + '"';
   }
 
-  return { parseColado: parseColado, parseOCR: parseOCR, sugerirFalha: sugerirFalha, formatar: formatar,
-           dataPorCabecalho: dataPorCabecalho, limpar: limpar };
+  return { parseColado: parseColado, sugerirFalha: sugerirFalha, formatar: formatar, limpar: limpar };
 })();
 if (typeof module !== 'undefined') module.exports = EV;
