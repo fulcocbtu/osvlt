@@ -56,6 +56,22 @@
   #instalar button { flex: 1; padding: 10px; border-radius: 8px; border: none; font-size: 15px; }
   .aviso { background: #4a3c12; color: #ffe08a; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-top: 12px; display: none; }
   .ajuda { font-size: 12px; color: #9a9a9a; margin-top: 6px; }
+  /* evidência do WhatsApp */
+  .sec2.evb { text-align: center; }
+  .msg { background: #1c1d21; border: 1px solid #34363c; border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+  .msg.off { opacity: .45; }
+  .msg .topo { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #aaa; margin-bottom: 6px; }
+  .msg textarea { width: 100%; font-size: 15px; padding: 8px; border-radius: 8px; border: 1px solid #3d3e44; background: #151619; color: #f0f0f0; resize: vertical; }
+  .msg .linha3 { display: grid; grid-template-columns: 1.4fr .8fr 1.3fr; gap: 6px; margin-top: 6px; }
+  .msg input { width: 100%; font-size: 14px; padding: 8px 6px; border-radius: 8px; border: 1px solid #3d3e44; background: #151619; color: #f0f0f0; }
+  .msg input.falta, .msg textarea.falta, input.falta { border-color: #ff6b6b; }
+  .msg input[type=checkbox] { width: auto; margin: 0 6px 0 0; vertical-align: middle; }
+  .chipg { display: inline-block; padding: 8px 12px; border-radius: 16px; background: #26272b; border: 1px solid #3d3e44; color: #ddd; font-size: 14px; margin: 0 6px 6px 0; }
+  .chipg.on { background: #0e5f6e; border-color: #3fb6c9; color: #fff; }
+  .previa { font-size: 13px; color: #d8f6c8; line-height: 1.45; word-break: break-word; }
+  .sug { font-size: 11px; color: #ffd36b; margin-left: 6px; font-weight: 400; }
+  textarea.cola { width: 100%; font-size: 15px; padding: 10px; border-radius: 10px; border: 1px solid #3d3e44; background: #151619; color: #f0f0f0; margin-top: 8px; }
+  .chip .ev { cursor: pointer; }
 </style>
 </head>
 <body>
@@ -76,6 +92,7 @@
       <button class="sec2" onclick="copiar('rev')">📋 Copiar resumo das revisões</button>
       <button class="sec2" onclick="copiar('ins')">📋 Copiar resumo dos insumos</button>
       <button class="sec2" onclick="copiar('fal')">📋 Copiar resumo das falhas</button>
+      <button class="sec2" onclick="evAbrir({})">📎 Anexar evidência do WhatsApp a uma falha</button>
     </div>
   </section>
 
@@ -87,7 +104,41 @@
     <label class="rot">Sistema</label><div class="grade g2" id="fSis"></div>
     <label class="rot">Nº do sistema</label><div class="grade g2" id="fNum"></div>
     <div class="aviso" id="fAviso"></div>
-    <button class="salvar" id="fSalvar" onclick="salvarFalha()" disabled>Salvar falha</button>
+    <button class="salvar" id="fSalvar" onclick="salvarFalha(false)" disabled>Salvar falha</button>
+    <button class="sec2 evb" id="fSalvarEv" onclick="salvarFalha(true)" disabled style="width:100%;margin-top:10px">Salvar falha e anexar evidência 📎</button>
+  </section>
+
+  <!-- EVIDÊNCIA DO WHATSAPP -->
+  <section class="tela" id="t-evid">
+    <h2>📎 Evidência do WhatsApp</h2>
+    <p class="ajuda" style="margin-top:-6px">Só o texto vai para a planilha. O print é lido no celular e descartado.</p>
+    <div class="grade g2">
+      <button class="op" onclick="evColar()">📋 Colar do WhatsApp</button>
+      <button class="op" onclick="el('evArq').click()">🖼️ Escolher print</button>
+    </div>
+    <input type="file" id="evArq" accept="image/*" style="display:none">
+    <div id="evColaBox" style="display:none">
+      <textarea class="cola" id="evCola" rows="4" placeholder="Toque e segure aqui → Colar"></textarea>
+      <button class="sec2" style="width:100%;margin-top:6px" onclick="evUsarTexto(el('evCola').value)">Usar o texto colado</button>
+    </div>
+    <p class="ajuda" id="evStatus"></p>
+    <div id="evMsgs"></div>
+    <button class="sec2" style="width:100%" onclick="evNovaMsg()">➕ Digitar uma mensagem</button>
+
+    <label class="rot">Grupo do WhatsApp</label>
+    <div id="evGrupos"></div>
+    <input type="text" id="evGrupo" placeholder="Nome do grupo">
+
+    <label class="rot">A qual falha se refere? <span class="sug" id="evSugInfo"></span></label>
+    <label class="rot" style="margin-top:4px">Dia da falha</label><input type="date" id="evData">
+    <label class="rot">VLT</label><div class="grade g4" id="evVlt"></div>
+    <label class="rot">Sistema</label><div class="grade g4" id="evSis"></div>
+    <div class="sec" id="evExistente" style="display:none;margin-top:12px"></div>
+
+    <label class="rot">Vai ficar assim na planilha</label>
+    <div class="sec previa" id="evPrevia">—</div>
+    <div class="aviso" id="evAviso"></div>
+    <button class="salvar" id="evSalvar" onclick="evSalvar()" disabled>Conferir e gravar</button>
   </section>
 
   <!-- REVISÃO -->
@@ -116,6 +167,12 @@
     <input type="password" id="cPin" inputmode="numeric" placeholder="••••">
     <button class="salvar" onclick="salvarConfig()">Salvar e testar</button>
     <p class="ajuda" id="cInfo"></p>
+
+    <label class="rot" style="margin-top:24px">Grupos do WhatsApp (um por linha)</label>
+    <textarea class="cola" id="cGrupos" rows="4" placeholder="Manutenção VLT"></textarea>
+    <button class="sec2" style="width:100%;margin-top:6px" onclick="salvarGrupos()">Salvar grupos</button>
+    <button class="sec2" style="width:100%;margin-top:10px" onclick="prepararOCR(true)">📥 Preparar leitor de prints para usar sem internet</button>
+    <p class="ajuda" id="cOcr"></p>
   </section>
 </main>
 
@@ -128,6 +185,7 @@
 </nav>
 <div id="toast"></div>
 
+<script src="evidencia.js"></script>
 <script>
 // ===================== CONFIGURAÇÃO =====================
 var VLTS = ['04', '06', '07', '08'];
@@ -190,6 +248,7 @@ function sincronizar(manual) {
     dados = d; gravarLocal('dados', dados);
     enviando = false; statusSync(); desenharTudo();
     if (manual) toast('✅ Atualizado com a planilha');
+    if (fila.length) setTimeout(function() { sincronizar(false); }, 300);   // o que entrou enquanto enviava
   }).catch(function(e) {
     enviando = false; statusSync(navigator.onLine ? 'erro' : 'off');
     if (manual) toast(navigator.onLine ? '❌ ' + e.message : '📴 Sem internet — os lançamentos ficam guardados', 4000);
@@ -232,7 +291,18 @@ function aplicarLocal(op) {
     var i = l.indexOf(op.codigo);
     if (op.tipo === 'addFalha' && i < 0) l.push(op.codigo);
     if (op.tipo === 'delFalha' && i >= 0) l.splice(i, 1);
+    if (op.tipo === 'delFalha' && d2.evid) delete d2.evid[op.codigo];
     d2.falhas = l.join('|');
+  } else if (op.tipo === 'addEvid' || op.tipo === 'setEvid' || op.tipo === 'delEvid') {
+    var d3 = diaDe(op.data); if (!d3) return;
+    d3.evid = d3.evid || {};
+    if (op.tipo === 'delEvid') delete d3.evid[op.codigo];
+    else if (op.tipo === 'setEvid') d3.evid[op.codigo] = op.texto;
+    else {
+      var ps = d3.evid[op.codigo] ? d3.evid[op.codigo].split('; ') : [];
+      op.texto.split('; ').forEach(function(x) { if (ps.indexOf(x) < 0) ps.push(x); });
+      d3.evid[op.codigo] = ps.join('; ');
+    }
   } else if (op.tipo === 'setInsumo') {
     dados.insumos[op.idx].qtd = op.valor;
   }
@@ -298,13 +368,16 @@ function checarFalha() {
     else if (l.length >= 3) { a.textContent = '⚠️ Já há 3 falhas em ' + br + ' (' + l.join(', ') + ').'; a.style.display = 'block'; ok = false; }
   }
   el('fSalvar').disabled = !(ok && br);
+  el('fSalvarEv').disabled = !(ok && br);
 }
 
-function salvarFalha() {
-  var br = isoParaBr(el('fData').value), cod = vltDig(fSel.vlt) + fSel.sis + fSel.num;
+function salvarFalha(comEvidencia) {
+  var iso = el('fData').value, br = isoParaBr(iso), cod = vltDig(fSel.vlt) + fSel.sis + fSel.num;
+  var vlt = fSel.vlt, sis = fSel.sis + fSel.num;
   lancar({ tipo: 'addFalha', data: br, codigo: cod });
   vibrar(60); toast('✅ Falha ' + cod + ' em ' + br);
-  fSel = { vlt: null, sis: null, num: null }; montarFormularios(); irPara('t-mes');
+  fSel = { vlt: null, sis: null, num: null }; montarFormularios();
+  if (comEvidencia) evAbrir({ vlt: vlt, sis: sis, iso: iso }); else irPara('t-mes');
 }
 
 function checarRevisao() {
@@ -333,11 +406,23 @@ function apagarRev(br, idx, g) {
   lancar({ tipo: 'delRev', data: br, idx: idx, vlt: '0' + g });
 }
 function apagarFalha(br, cod) {
-  if (!confirm('Apagar a falha ' + cod + ' de ' + br + '?')) return;
+  var d = diaDe(br), temEv = d && d.evid && d.evid[cod];
+  if (!confirm('Apagar a falha ' + cod + ' de ' + br + (temEv ? ' e a evidência do WhatsApp dela' : '') + '?')) return;
   lancar({ tipo: 'delFalha', data: br, codigo: cod });
 }
+function apagarEvid(br, cod) {
+  if (!confirm('Apagar a evidência de ' + descFalha(cod) + ' em ' + br + '?')) return;
+  lancar({ tipo: 'delEvid', data: br, codigo: cod });
+  evChecar();
+}
 
-function descFalha(c) { var m = c.match(/^(\d)(g|pp)(\d)$/); return m ? 'VLT 0' + m[1] + ' ' + (m[2] === 'g' ? 'gerador' : 'powerpack') + ' ' + m[3] : c; }
+function descFalha(c) {
+  var m = String(c).match(/^(\d)(g|pp)(\d)$/);
+  if (m) return 'VLT 0' + m[1] + ' ' + (m[2] === 'g' ? 'gerador' : 'powerpack') + ' ' + m[3];
+  m = String(c).match(/^(\d)(inc|car|ac)$/);
+  if (m) return 'VLT 0' + m[1] + ' ' + { inc: 'incêndio', car: 'carros', ac: 'ar-condicionado' }[m[2]];
+  return c;
+}
 
 function desenharMes() {
   var box = el('listaMes');
@@ -351,8 +436,14 @@ function desenharMes() {
         chips += '<span class="chip' + err + '">' + TIPOS_ROT[c] + ' · VLT 0' + g + '<button onclick="apagarRev(\'' + d.data + '\',' + c + ',\'' + g + '\')">✕</button></span>';
       });
     });
-    (d.falhas || '').split('|').filter(String).forEach(function(cod) {
-      chips += '<span class="chip f">🔧 ' + esc(descFalha(cod)) + '<button onclick="apagarFalha(\'' + d.data + '\',\'' + esc(cod) + '\')">✕</button></span>';
+    var ev = d.evid || {}, lf = (d.falhas || '').split('|').filter(String);
+    lf.forEach(function(cod) {
+      chips += '<span class="chip f"><span class="ev" onclick="evAbrirCodigo(\'' + d.data + '\',\'' + esc(cod) + '\')">🔧 ' + esc(descFalha(cod)) + (ev[cod] ? ' 📎' : ' <small style="opacity:.6">+📎</small>') + '</span>' +
+               '<button onclick="apagarFalha(\'' + d.data + '\',\'' + esc(cod) + '\')">✕</button></span>';
+    });
+    Object.keys(ev).filter(function(c) { return lf.indexOf(c) < 0; }).forEach(function(cod) {   // incêndio, carros, ar-cond.
+      chips += '<span class="chip f"><span class="ev" onclick="evAbrirCodigo(\'' + d.data + '\',\'' + esc(cod) + '\')">📎 ' + esc(descFalha(cod)) + '</span>' +
+               '<button onclick="apagarEvid(\'' + d.data + '\',\'' + esc(cod) + '\')">✕</button></span>';
     });
     if (!chips && d.data !== hoje) return;
     var w = brParaDate(d.data).getDay();
@@ -393,6 +484,7 @@ function desenharTudo() {
   el('titulo').textContent = 'OS VLT' + (dados && dados.mes ? ' · ' + dados.mes : '');
   el('subtitulo').textContent = dados && dados.dias.length ? dados.dias[0].data + ' a ' + dados.dias[dados.dias.length - 1].data : 'Revisões, compras e falhas';
   desenharMes(); desenharInsumos(); checarFalha(); checarRevisao();
+  if (el('t-evid').classList.contains('on')) evChecar();
 }
 
 function irPara(t) {
@@ -457,11 +549,302 @@ window.addEventListener('beforeinstallprompt', function(e) {
 function instalar() { el('instalar').style.display = 'none'; gravarLocal('avisoInstalar', hojeISO()); if (pedidoInstalar) pedidoInstalar.prompt(); }
 function fecharInstalar() { el('instalar').style.display = 'none'; gravarLocal('avisoInstalar', hojeISO()); }
 
+// ===================== EVIDÊNCIA DO WHATSAPP =====================
+// Só texto. Formato: "texto" – Autor HH:MM, DD/MM/AAAA, grupo "Nome"  (várias: "; ")
+var SIS_EV = [
+  { k: 'g1', rot: 'G1' }, { k: 'g2', rot: 'G2' }, { k: 'pp1', rot: 'PP1' }, { k: 'pp2', rot: 'PP2' },
+  { k: 'inc', rot: 'Incêndio' }, { k: 'car', rot: 'Carros' }, { k: 'ac', rot: 'Ar-cond.' }
+];
+var ev = { msgs: [], vlt: null, sis: null, sugerido: false };
+var grupos = ler('grupos', []);
+var ultimoGrupo = ler('ultimoGrupo', '');
+
+function evMarcar(id, idx) {
+  el(id).querySelectorAll('.op').forEach(function(b, i) { b.classList.toggle('on', i === idx); });
+}
+
+function evMontar() {
+  botoes('evVlt', VLTS.map(function(v) { return 'VLT ' + v; }), function(i) { ev.vlt = VLTS[i]; ev.sugerido = false; evChecar(); });
+  botoes('evSis', SIS_EV.map(function(x) { return x.rot; }), function(i) { ev.sis = SIS_EV[i].k; ev.sugerido = false; evChecar(); });
+  el('evData').onchange = evChecar;
+  el('evGrupo').oninput = function() { evDesenharGrupos(); evChecar(); };
+  el('evArq').onchange = function() {
+    var f = el('evArq').files[0];
+    if (f) evLerPrint(f);
+  };
+}
+
+function evLimpar() {
+  ev = { msgs: [], vlt: null, sis: null, sugerido: false };
+  el('evMsgs').innerHTML = ''; el('evStatus').textContent = '';
+  el('evColaBox').style.display = 'none'; el('evCola').value = '';
+  el('evData').value = ''; el('evGrupo').value = ultimoGrupo || '';
+  evMarcar('evVlt', -1); evMarcar('evSis', -1);
+  el('evSugInfo').textContent = '';
+}
+
+// Abre a tela. pre = { vlt:'06', sis:'g1', iso:'2026-12-22' } (tudo opcional)
+function evAbrir(pre) {
+  evLimpar();
+  pre = pre || {};
+  if (pre.vlt) { ev.vlt = pre.vlt; evMarcar('evVlt', VLTS.indexOf(pre.vlt)); }
+  if (pre.sis) { ev.sis = pre.sis; evMarcar('evSis', SIS_EV.map(function(x) { return x.k; }).indexOf(pre.sis)); }
+  if (pre.iso) el('evData').value = pre.iso;
+  evDesenharGrupos(); evDesenharMsgs(); evChecar();
+  irPara('t-evid');
+}
+function evAbrirCodigo(br, cod) {
+  var m = String(cod).match(/^(\d)(.+)$/);
+  evAbrir({ vlt: '0' + m[1], sis: m[2], iso: brParaIso(br) });
+}
+
+// ---- Entrada 1: colar do WhatsApp ----
+function evColar() {
+  if (navigator.clipboard && navigator.clipboard.readText) {
+    navigator.clipboard.readText().then(function(t) {
+      if (t && t.trim()) evUsarTexto(t);
+      else evMostrarCaixaColar('A área de transferência está vazia. No WhatsApp: segure a mensagem → Copiar.');
+    }).catch(function() { evMostrarCaixaColar('O celular não deixou ler direto. Cole na caixa abaixo:'); });
+  } else evMostrarCaixaColar('Cole na caixa abaixo:');
+}
+function evMostrarCaixaColar(msg) {
+  el('evColaBox').style.display = 'block'; el('evStatus').textContent = msg; el('evCola').focus();
+}
+function evUsarTexto(t) {
+  var r = EV.parseColado(t);
+  if (!r.mensagens.length) { toast('Nada para ler no texto colado'); return; }
+  el('evColaBox').style.display = 'none'; el('evCola').value = '';
+  evReceber(r.mensagens, '', r.completo ? '✅ ' + r.mensagens.length + ' mensagem(ns) lida(s). Confira abaixo.'
+                                         : 'ℹ️ Veio só o texto: preencha autor, hora e data.');
+}
+
+// ---- Entradas 2 e 3: print (compartilhado ou da galeria) com OCR no celular ----
+var ocrWorker = null, ocrCarregando = null;
+var TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+function carregarScript(url) {
+  return new Promise(function(ok, falha) {
+    if (window.Tesseract) return ok();
+    var sc = document.createElement('script'); sc.src = url; sc.onload = ok;
+    sc.onerror = function() { falha(new Error('sem internet para baixar o leitor')); };
+    document.head.appendChild(sc);
+  });
+}
+function prepararOCR(manual) {
+  if (ocrWorker) { if (manual) el('cOcr').textContent = '✅ Leitor de prints pronto (funciona sem internet).'; return Promise.resolve(ocrWorker); }
+  if (ocrCarregando) return ocrCarregando;
+  var info = manual ? el('cOcr') : el('evStatus');
+  info.textContent = '⏳ Preparando o leitor de prints (na 1ª vez baixa alguns MB)…';
+  ocrCarregando = carregarScript(TESS_URL).then(function() {
+    return Tesseract.createWorker('por', 1, {
+      logger: function(m) { if (m.status === 'recognizing text') el('evStatus').textContent = '⏳ Lendo o print… ' + Math.round(m.progress * 100) + '%'; }
+    });
+  }).then(function(w) {
+    ocrWorker = w; ocrCarregando = null;
+    if (manual) el('cOcr').textContent = '✅ Leitor de prints pronto. Depois disso ele funciona sem internet.';
+    return w;
+  }).catch(function(e) {
+    ocrCarregando = null;
+    info.textContent = '❌ Não deu para preparar o leitor (' + e.message + '). Use "Colar do WhatsApp" ou tente com internet.';
+    throw e;
+  });
+  return ocrCarregando;
+}
+
+// Deixa o print mais legível: tons de cinza e, se for tema escuro, inverte
+function prepararImagem(blob) {
+  return createImageBitmap(blob).then(function(bmp) {
+    var fator = Math.min(1, 1600 / bmp.width), cv = document.createElement('canvas');
+    cv.width = Math.round(bmp.width * fator); cv.height = Math.round(bmp.height * fator);
+    var cx = cv.getContext('2d'); cx.drawImage(bmp, 0, 0, cv.width, cv.height); bmp.close && bmp.close();
+    var img = cx.getImageData(0, 0, cv.width, cv.height), p = img.data, soma = 0;
+    for (var i = 0; i < p.length; i += 4) { var y = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]; p[i] = p[i + 1] = p[i + 2] = y; soma += y; }
+    if (soma / (p.length / 4) < 110) for (var j = 0; j < p.length; j += 4) { p[j] = p[j + 1] = p[j + 2] = 255 - p[j]; }
+    cx.putImageData(img, 0, 0);
+    return cv;
+  });
+}
+
+function evLerPrint(blob) {
+  el('evStatus').textContent = '⏳ Lendo o print…';
+  var cv = null;
+  prepararOCR(false).then(function(w) {
+    return prepararImagem(blob).then(function(c) { cv = c; return w.recognize(c); });
+  }).then(function(r) {
+    var o = EV.parseOCR(r.data.text || '', new Date());
+    if (!o.mensagens.length) { el('evStatus').textContent = '⚠️ Não achei mensagens no print. Tente outro print ou cole o texto.'; return; }
+    evReceber(o.mensagens, o.grupo, '✅ Li ' + o.mensagens.length + ' mensagem(ns) do print. Desmarque as que não servem e confira tudo.');
+  }).catch(function(e) {
+    if (!/leitor/.test(el('evStatus').textContent)) el('evStatus').textContent = '❌ Erro ao ler o print: ' + e.message;
+  }).then(function() {
+    // descarta o print: nada fica guardado
+    if (cv) { cv.width = cv.height = 0; cv = null; }
+    blob = null; el('evArq').value = '';
+  });
+}
+
+// Print recebido pelo "Compartilhar" do Android (o service worker deixou num cache temporário)
+function evDoCompartilhar() {
+  if (!/[?&]share=1/.test(location.search)) return;
+  history.replaceState(null, '', location.pathname);
+  if (!('caches' in window)) return;
+  caches.open('osvlt-share').then(function(c) {
+    return c.match('compartilhado').then(function(r) {
+      c.delete('compartilhado');           // apaga na hora
+      if (!r) { toast('O print compartilhado não chegou. Tente de novo.'); return; }
+      return r.blob().then(function(b) { evAbrir({}); evLerPrint(b); });
+    });
+  });
+}
+
+// ---- Junta o que foi lido na tela ----
+function evReceber(lista, grupoLido, status) {
+  lista.forEach(function(m) { m.usar = true; ev.msgs.push(m); });
+  if (grupoLido && !el('evGrupo').value.trim()) {
+    var conhecido = grupos.filter(function(g) { return g.toLowerCase() === grupoLido.toLowerCase(); })[0];
+    el('evGrupo').value = conhecido || grupoLido;
+  } else if (grupoLido) {
+    var c2 = grupos.filter(function(g) { return g.toLowerCase() === grupoLido.toLowerCase(); })[0];
+    if (c2) el('evGrupo').value = c2;
+  }
+  // sugestão de falha pelo texto (só se ainda não escolhida)
+  var s = EV.sugerirFalha(lista.map(function(m) { return m.texto; }).join(' '));
+  var sugeriu = [];
+  if (!ev.vlt && s.vlt) { ev.vlt = s.vlt; evMarcar('evVlt', VLTS.indexOf(s.vlt)); sugeriu.push('VLT ' + s.vlt); }
+  if (!ev.sis && s.sis) { ev.sis = s.sis; evMarcar('evSis', SIS_EV.map(function(x) { return x.k; }).indexOf(s.sis)); sugeriu.push(SIS_EV.filter(function(x) { return x.k === s.sis; })[0].rot); }
+  var d0 = lista.filter(function(m) { return m.data; })[0];
+  if (!el('evData').value && d0 && diaDe(d0.data)) { el('evData').value = brParaIso(d0.data); sugeriu.push('dia ' + d0.data.slice(0, 5)); }
+  if (sugeriu.length) { ev.sugerido = true; el('evSugInfo').textContent = 'sugerido: ' + sugeriu.join(', ') + ' — confira'; }
+  el('evStatus').textContent = status;
+  evDesenharGrupos(); evDesenharMsgs(); evChecar(); vibrar(30);
+}
+
+function evNovaMsg() { ev.msgs.push({ texto: '', autor: '', hora: '', data: '', usar: true }); evDesenharMsgs(); evChecar(); }
+
+function evDesenharMsgs() {
+  var box = el('evMsgs');
+  box.innerHTML = ev.msgs.map(function(m, i) {
+    return '<div class="msg' + (m.usar ? '' : ' off') + '">' +
+      '<div class="topo"><label><input type="checkbox" data-i="' + i + '" class="evUsar"' + (m.usar ? ' checked' : '') + '> Mensagem ' + (i + 1) + '</label>' +
+      '<button class="sec2" style="padding:4px 10px" onclick="ev.msgs.splice(' + i + ',1);evDesenharMsgs();evChecar()">✕</button></div>' +
+      '<textarea rows="2" data-i="' + i + '" data-c="texto" placeholder="Texto da mensagem">' + esc(m.texto) + '</textarea>' +
+      '<div class="linha3">' +
+        '<input data-i="' + i + '" data-c="autor" placeholder="Autor" value="' + esc(m.autor) + '">' +
+        '<input data-i="' + i + '" data-c="hora" inputmode="numeric" placeholder="hh:mm" value="' + esc(m.hora) + '">' +
+        '<input type="date" data-i="' + i + '" data-c="dataIso" value="' + (m.data ? brParaIso(m.data) : '') + '">' +
+      '</div></div>';
+  }).join('');
+  box.querySelectorAll('[data-c]').forEach(function(x) {
+    x.oninput = function() {
+      var m = ev.msgs[+x.dataset.i];
+      if (x.dataset.c === 'dataIso') m.data = x.value ? isoParaBr(x.value) : '';
+      else m[x.dataset.c] = x.value;
+      evChecar();
+    };
+  });
+  box.querySelectorAll('.evUsar').forEach(function(x) {
+    x.onchange = function() { ev.msgs[+x.dataset.i].usar = x.checked; evDesenharMsgs(); evChecar(); };
+  });
+}
+
+function evDesenharGrupos() {
+  var atual = el('evGrupo').value.trim();
+  el('evGrupos').innerHTML = grupos.map(function(g, i) {
+    return '<button class="chipg' + (g === atual ? ' on' : '') + '" data-i="' + i + '">' + esc(g) + '</button>';
+  }).join('');
+  el('evGrupos').querySelectorAll('.chipg').forEach(function(b) {
+    b.onclick = function() { el('evGrupo').value = grupos[+b.dataset.i]; vibrar(15); evDesenharGrupos(); evChecar(); };
+  });
+}
+
+function evHoraOk(h) { var m = String(h || '').trim().match(/^(\d{1,2})[:.h](\d{2})$/); return m && +m[1] < 24 && +m[2] < 60 ? ('0' + m[1]).slice(-2) + ':' + m[2] : ''; }
+
+// Confere tudo e monta a prévia. Devolve { ok, cod, br, texto, faltas }
+function evChecar() {
+  var faltas = [], usadas = ev.msgs.filter(function(m) { return m.usar; });
+  var grupo = el('evGrupo').value.trim();
+  if (!usadas.length) faltas.push('pelo menos uma mensagem');
+  // marca em vermelho o que falta
+  el('evMsgs').querySelectorAll('[data-c]').forEach(function(x) {
+    var m = ev.msgs[+x.dataset.i], c = x.dataset.c, vazio;
+    if (!m.usar) { x.classList.remove('falta'); return; }
+    if (c === 'hora') vazio = !evHoraOk(m.hora);
+    else if (c === 'dataIso') vazio = !m.data;
+    else vazio = !String(m[c] || '').trim();
+    x.classList.toggle('falta', vazio);
+  });
+  usadas.forEach(function(m, i) {
+    var n = ev.msgs.indexOf(m) + 1;
+    if (!String(m.texto || '').trim()) faltas.push('texto da mensagem ' + n);
+    if (!String(m.autor || '').trim()) faltas.push('autor da mensagem ' + n);
+    if (!evHoraOk(m.hora)) faltas.push('hora da mensagem ' + n);
+    if (!m.data) faltas.push('data da mensagem ' + n);
+    if (/\[?a informar\]?|\?\?\?/i.test(m.texto + m.autor)) faltas.push('campo provisório na mensagem ' + n);
+  });
+  if (!grupo) faltas.push('nome do grupo');
+  el('evGrupo').classList.toggle('falta', !grupo);
+  var iso = el('evData').value, br = iso ? isoParaBr(iso) : '';
+  if (!br) faltas.push('dia da falha');
+  else if (dados && !diaDe(br)) faltas.push('dia da falha dentro do mês da planilha (' + (dados.mes || '') + ')');
+  if (!ev.vlt) faltas.push('VLT');
+  if (!ev.sis) faltas.push('sistema');
+
+  var texto = usadas.length && grupo ? usadas.map(function(m) {
+    return EV.formatar({ texto: m.texto, autor: m.autor || '…', hora: evHoraOk(m.hora) || '…', data: m.data || '…' }, grupo);
+  }).join('; ') : '';
+  el('evPrevia').textContent = texto ? 'Evidência: ' + texto + '.' : '—';
+
+  var cod = ev.vlt && ev.sis ? vltDig(ev.vlt) + ev.sis : '';
+  // evidência que já existe para essa falha
+  var box = el('evExistente'), d = br ? diaDe(br) : null, ja = d && d.evid && cod ? d.evid[cod] : '';
+  if (ja) {
+    box.style.display = 'block';
+    box.innerHTML = '<div style="font-size:12px;color:#aaa;margin-bottom:4px">Já gravado para ' + esc(descFalha(cod)) + ' em ' + br.slice(0, 5) + ' (o novo será acrescentado):</div>' +
+      '<div class="previa">' + esc(ja) + '</div>' +
+      '<button class="sec2" style="margin-top:8px" onclick="apagarEvid(\'' + br + '\',\'' + cod + '\')">🗑️ Apagar a evidência gravada</button>';
+  } else box.style.display = 'none';
+
+  var a = el('evAviso');
+  if (faltas.length && (ev.msgs.length || ev.vlt)) { a.textContent = 'Falta: ' + faltas.join(', ') + '.'; a.style.display = 'block'; }
+  else a.style.display = 'none';
+  el('evSalvar').disabled = faltas.length > 0;
+  return { ok: !faltas.length, cod: cod, br: br, texto: texto, faltas: faltas };
+}
+
+function evSalvar() {
+  var r = evChecar();
+  if (!r.ok) return;
+  var grupo = el('evGrupo').value.trim();
+  var d = diaDe(r.br), lf = (d.falhas || '').split('|').filter(String);
+  var ops = [], aviso = '';
+  if (/^\d(g|pp)\d$/.test(r.cod) && lf.indexOf(r.cod) < 0) {
+    if (lf.length >= 3) { toast('⚠️ ' + r.br + ' já tem 3 falhas. Apague uma antes.', 4000); return; }
+    aviso = '\n\n⚠️ A falha ' + descFalha(r.cod) + ' ainda NÃO está lançada em ' + r.br + '. Ela será lançada junto.';
+    ops.push({ tipo: 'addFalha', data: r.br, codigo: r.cod });
+  }
+  if (/ac$/.test(r.cod)) aviso += '\n\nℹ️ Ar-condicionado: a falha continua comprovada pelas OS corretivas; isto é só complemento.';
+  if (!confirm('Gravar para ' + descFalha(r.cod) + ' em ' + r.br + '?' + aviso + '\n\nEvidência: ' + r.texto)) return;
+  ops.push({ tipo: 'addEvid', data: r.br, codigo: r.cod, texto: r.texto });
+  ops.forEach(lancar);
+  // lembra o grupo
+  if (grupos.indexOf(grupo) < 0) { grupos.push(grupo); gravarLocal('grupos', grupos); el('cGrupos').value = grupos.join('\n'); }
+  ultimoGrupo = grupo; gravarLocal('ultimoGrupo', grupo);
+  vibrar(60); toast(navigator.onLine ? '✅ Evidência gravada' : '⏳ Evidência na fila, envia quando tiver internet', 3000);
+  evLimpar(); irPara('t-mes');
+}
+
+function salvarGrupos() {
+  grupos = el('cGrupos').value.split('\n').map(function(x) { return x.trim(); }).filter(String)
+    .filter(function(g, i, a) { return a.indexOf(g) === i; });
+  gravarLocal('grupos', grupos); evDesenharGrupos(); toast('✅ Grupos salvos');
+}
+
 // ===================== INÍCIO =====================
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function() {});
 el('cUrl').value = cfg.url; el('cPin').value = cfg.pin;
-montarFormularios(); desenharTudo(); statusSync();
+el('cGrupos').value = grupos.join('\n');
+montarFormularios(); evMontar(); desenharTudo(); statusSync();
 if (!cfg.url || !cfg.pin) irPara('t-cfg'); else sincronizar(false);
+evDoCompartilhar();
 window.addEventListener('online', function() { sincronizar(false); });
 document.addEventListener('visibilitychange', function() { if (!document.hidden) sincronizar(false); });
 setInterval(function() { if (!document.hidden) sincronizar(false); }, ATUALIZAR_A_CADA_MS);
