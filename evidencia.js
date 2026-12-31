@@ -40,19 +40,25 @@ var EV = (function() {
   // Android: "[22/12/2026 07:42] João: texto"   ou   "[07:42, 22/12/2026] João: texto"
   // iPhone:  "[22/12/2026, 07:42:10] João: texto"
   // Exportado: "22/12/2026 07:42 - João: texto"
-  var RE_A = /^\[(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s+(\d{1,2}):(\d{2})(?::\d{2})?\]\s*([^:]{1,60}?):\s?(.*)$/;
-  var RE_B = /^\[(\d{1,2}):(\d{2})(?::\d{2})?,?\s+(\d{1,2})\/(\d{1,2})\/(\d{2,4})\]\s*([^:]{1,60}?):\s?(.*)$/;
-  var RE_C = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s+(\d{1,2}):(\d{2})\s*-\s*([^:]{1,60}?):\s?(.*)$/;
+  // O ano pode não vir: "[29/12, 17:53] Jânio CCO: texto" (o ano é deduzido pela data de hoje)
+  var RE_A = /^\[(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?,?\s+(\d{1,2}):(\d{2})(?::\d{2})?\]\s*([^:]{1,60}?):\s?(.*)$/;
+  var RE_B = /^\[(\d{1,2}):(\d{2})(?::\d{2})?,?\s+(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\]\s*([^:]{1,60}?):\s?(.*)$/;
+  var RE_C = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?,?\s+(\d{1,2}):(\d{2})\s*-\s*([^:]{1,60}?):\s?(.*)$/;
 
-  function parseColado(texto) {
+  function anoProvavel(mes, hoje) {
+    hoje = hoje || new Date();
+    return +mes > hoje.getMonth() + 1 ? hoje.getFullYear() - 1 : hoje.getFullYear();   // "29/12" visto em janeiro = ano passado
+  }
+
+  function parseColado(texto, hoje) {
     var linhas = limpar(texto).split('\n');
     var msgs = [], atual = null, achouCabecalho = false;
     linhas.forEach(function(l) {
       var m, msg = null;
       if ((m = l.match(RE_A)) || (m = l.match(RE_C))) {
-        msg = { data: montarData(m[1], m[2], m[3]), hora: horaOk(m[4], m[5]), autor: limparAutor(m[6]), texto: m[7] };
+        msg = { data: montarData(m[1], m[2], m[3] || anoProvavel(m[2], hoje)), hora: horaOk(m[4], m[5]), autor: limparAutor(m[6]), texto: m[7] };
       } else if ((m = l.match(RE_B))) {
-        msg = { data: montarData(m[3], m[4], m[5]), hora: horaOk(m[1], m[2]), autor: limparAutor(m[6]), texto: m[7] };
+        msg = { data: montarData(m[3], m[4], m[5] || anoProvavel(m[4], hoje)), hora: horaOk(m[1], m[2]), autor: limparAutor(m[6]), texto: m[7] };
       }
       if (msg) { achouCabecalho = true; msgs.push(msg); atual = msg; }
       else if (atual) atual.texto += '\n' + l;            // continuação da mensagem anterior
@@ -86,6 +92,20 @@ var EV = (function() {
       for (var i = 1; i <= 7; i++) { d.setDate(d.getDate() - 1); if (d.getDay() === alvo) return fmtData(d); }
     }
     return '';
+  }
+
+  // Acha o cabeçalho do dia mesmo com sujeira em volta (ex.: sobre uma foto: "Fl &| Terça-feira N Em mm").
+  // Só vale se o resto da linha for só pedacinhos (até 2 letras), para não confundir com "na segunda o VLT…"
+  function cabecalhoNaLinha(l, hoje) {
+    var d = dataPorCabecalho(l, hoje);
+    if (d) return d;
+    var s = semAcento(l).toLowerCase();
+    var re = /(hoje|ontem|(?:domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:[ -]feira)?|\d{1,2} de [a-z]+(?: de \d{4})?|\d{1,2}\/\d{1,2}\/\d{2,4})/;
+    var m = s.match(re);
+    if (!m) return '';
+    var resto = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).split(/\s+/).filter(String);
+    if (resto.some(function(t) { return (t.match(/[a-z]/g) || []).length > 2 || /\d{1,2}[:.]\d{2}/.test(t); })) return '';
+    return dataPorCabecalho(m[0], hoje);
   }
 
   function pareceAutor(l) {
@@ -153,7 +173,7 @@ var EV = (function() {
     var conhecido = acharGrupoConhecido(topo, gruposConhecidos);
     for (var k = ini; k < Math.min(linhas.length, ini + 4); k++) {
       var c = semPrefixo(linhas[k]).replace(/[\s\W\d]+$/, '').trim();
-      if (dataPorCabecalho(c, hoje) || /(\d{1,2})[:.](\d{2})\s*\S{0,3}$/.test(linhas[k])) break;
+      if (cabecalhoNaLinha(linhas[k], hoje) || /(\d{1,2})[:.](\d{2})\s*\S{0,3}$/.test(linhas[k])) break;
       if (letras(c) < 3 || lixo(linhas[k])) continue;
       grupo = c; ini = k + 1; break;
     }
@@ -164,7 +184,7 @@ var EV = (function() {
     var msgs = [], buffer = [], dataAtual = '';
     for (var i = ini; i < linhas.length; i++) {
       var l = linhas[i];
-      var dh = dataPorCabecalho(l, hoje) || dataPorCabecalho(semPrefixo(l), hoje);
+      var dh = cabecalhoNaLinha(l, hoje) || dataPorCabecalho(semPrefixo(l), hoje);
       if (dh) { dataAtual = dh; buffer = []; continue; }
       if (RUIDO.test(semAcento(l))) { buffer = []; continue; }
       // hora no fim da linha ("07:42", "07.42" ou "0742" quando o leitor perde os dois-pontos)

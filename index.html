@@ -624,7 +624,7 @@ function evUsarTexto(t) {
     evMostrarCaixaColar('⚠️ O que está copiado é um link, não uma mensagem. No WhatsApp: segure a mensagem → Copiar.');
     return;
   }
-  var r = EV.parseColado(t);
+  var r = EV.parseColado(t, new Date());
   if (!r.mensagens.length) { toast('Nada para ler no texto colado'); return; }
   el('evColaBox').style.display = 'none'; el('evCola').value = '';
   evReceber(r.mensagens, '', r.completo ? '✅ ' + r.mensagens.length + ' mensagem(ns) lida(s). Confira abaixo.'

@@ -1,6 +1,6 @@
 // Guarda os arquivos do app no celular para abrir mesmo sem internet.
 // Ao publicar uma versão nova do app, aumente o número abaixo.
-var VERSAO = 'os-vlt-v4';
+var VERSAO = 'os-vlt-v5';
 var CACHE_OCR = 'osvlt-ocr';       // leitor de prints (Tesseract): fica guardado para usar sem internet
 var CACHE_SHARE = 'osvlt-share';   // print compartilhado: fica só até o app ler (e é apagado)
 var ARQUIVOS = ['./', './index.html', './evidencia.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
