@@ -149,11 +149,12 @@ var EV = (function() {
   function sugerirFalha(texto) {
     var s = ' ' + semAcento(texto).toLowerCase() + ' ';
     var vlt = null, sis = null, m;
-    if ((m = s.match(/vlt\s*-?\s*0?([4678])\b/))) vlt = m[1];
+    if ((m = s.match(/(?:vlt|mac)\s*-?\s*0?([4678])\b/))) vlt = m[1];      // "VLT 06", "Mac 06", "MAC8"
     else if ((m = s.match(/\b(?:do|no|o|ao|pro|para o|pra o)\s+0?([4678])\b/))) vlt = m[1];
     else if ((m = s.match(/\b0([4678])\b/))) vlt = m[1];
     if ((m = s.match(/\bg\s*-?\s*([12])\b/)) || (m = s.match(/gerador\s*(?:n[o°º.]?\s*)?([12])\b/))) sis = 'g' + m[1];
-    else if ((m = s.match(/\bp\.?\s*p\.?\s*-?\s*([12])\b/)) || (m = s.match(/power\s*-?\s*pack\s*(?:n[o°º.]?\s*)?([12])\b/))) sis = 'pp' + m[1];
+    else if ((m = s.match(/\bp\.?\s*p\.?\s*-?\s*([12])\b/)) || (m = s.match(/power\s*-?\s*pack\s*(?:n[o°º.]?\s*)?([12])\b/)) ||
+             (m = s.match(/\bmotor\s*(?:n[o°º.]?\s*)?([12])\b/))) sis = 'pp' + m[1];           // "motor 1" = powerpack 1 (sugestão)
     else if (/incendi/.test(s)) sis = 'inc';
     else if (/ar[- ]?condicionado|\bar[- ]cond|\ba\/c\b|refrigera/.test(s)) sis = 'ac';
     else if (/\bcarro/.test(s)) sis = 'car';
