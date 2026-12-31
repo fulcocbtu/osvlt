@@ -87,7 +87,7 @@
 
   <!-- MÊS -->
   <section class="tela on" id="t-mes">
-    <button class="salvar" style="margin:0 0 12px" onclick="evAbrir({})">📎 Colar evidência do WhatsApp</button>
+    <button class="salvar" style="margin:0 0 12px" onclick="evAbrir({}); evColarAuto()">📎 Colar evidência do WhatsApp</button>
     <div id="listaMes"></div>
     <div class="acoes">
       <button class="sec2" onclick="copiar('rev')">📋 Copiar resumo das revisões</button>
@@ -188,7 +188,7 @@
 </nav>
 <div id="toast"></div>
 
-<script src="evidencia.js?v=7"></script>
+<script src="evidencia.js?v=8"></script>
 <script>
 // ===================== CONFIGURAÇÃO =====================
 var VLTS = ['04', '06', '07', '08'];
@@ -496,7 +496,7 @@ function irPara(t) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('nav button').forEach(function(b) {
-  b.onclick = function() { if (b.dataset.t === 't-evid' && !el('t-evid').classList.contains('on')) evAbrir({}); else irPara(b.dataset.t); };
+  b.onclick = function() { if (b.dataset.t === 't-evid' && !el('t-evid').classList.contains('on')) { evAbrir({}); evColarAuto(); } else irPara(b.dataset.t); };
 });
 
 // ===================== RESUMOS (mesmo formato da planilha) =====================
@@ -607,6 +607,14 @@ function evColar() {
       else evMostrarCaixaColar('A área de transferência está vazia. No WhatsApp: segure a mensagem → Copiar.');
     }).catch(function() { evMostrarCaixaColar('O celular não deixou ler direto. Cole na caixa abaixo:'); });
   } else evMostrarCaixaColar('Cole na caixa abaixo:');
+}
+// Ao abrir a tela: se o que está copiado for mensagem do WhatsApp ("[29/12, 17:53] Nome: …"), já preenche
+function evColarAuto() {
+  if (!navigator.clipboard || !navigator.clipboard.readText) return;
+  navigator.clipboard.readText().then(function(t) {
+    if (/^\s*\[\d{1,2}[\/:]\d{1,2}/.test(EV.limpar(t || ''))) evUsarTexto(t);
+    else el('evStatus').textContent = 'Copie a mensagem no WhatsApp e toque no botão azul.';
+  }).catch(function() {});
 }
 function evMostrarCaixaColar(msg) {
   el('evColaBox').style.display = 'block'; el('evStatus').textContent = msg; el('evCola').focus();
