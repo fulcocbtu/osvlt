@@ -72,6 +72,29 @@
   .sug { font-size: 11px; color: #ffd36b; margin-left: 6px; font-weight: 400; }
   textarea.cola { width: 100%; font-size: 15px; padding: 10px; border-radius: 10px; border: 1px solid #3d3e44; background: #151619; color: #f0f0f0; margin-top: 8px; }
   .chip .ev { cursor: pointer; }
+  /* tabela de revisões */
+  .legenda { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: #aaa; margin-bottom: 10px; }
+  .b { display: inline-block; min-width: 30px; padding: 5px 6px; border-radius: 8px; font-weight: 800; font-size: 14px; text-align: center; color: #111; }
+  .t0 { background: #8fb8ff; } .t1 { background: #7be08f; } .t2 { background: #ffd36b; } .t3 { background: #ffa25c; } .t4 { background: #ff7b7b; }
+  table.rev { width: 100%; border-collapse: separate; border-spacing: 0 4px; }
+  table.rev th { font-size: 13px; color: #9a9a9a; font-weight: 600; padding: 4px 0; position: sticky; top: 58px; background: #1f2023; z-index: 2; }
+  table.rev td { background: #26272b; text-align: center; height: 44px; padding: 0 2px; }
+  table.rev td.d { text-align: left; padding-left: 10px; border-radius: 10px 0 0 10px; font-weight: 700; font-size: 14px; width: 86px; white-space: nowrap; }
+  table.rev td.d small { color: #9a9a9a; font-weight: 400; margin-left: 4px; }
+  table.rev td:last-child { border-radius: 0 10px 10px 0; }
+  table.rev td.c { cursor: pointer; }
+  table.rev td.c .vazio2 { color: #4a4c52; font-size: 18px; }
+  table.rev tr.dom td { background: #222326; }
+  table.rev tr.hoje td { background: #203a44; }
+  table.rev tr.err td.c.x { outline: 2px solid #ff6b6b; outline-offset: -3px; }
+  .fl { font-size: 11px; margin-left: 4px; }
+  /* janela de escolha */
+  #fundo { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 30; display: none; }
+  #folha { position: fixed; left: 0; right: 0; bottom: 0; background: #1b1c20; border-radius: 18px 18px 0 0; padding: 16px 14px calc(18px + env(safe-area-inset-bottom)); z-index: 31; display: none; }
+  #folha h3 { margin: 0 0 12px; font-size: 16px; }
+  #folha .op { padding: 16px 4px; }
+  .lista-f .linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .bloco { background: #232428; border: 1px solid #2f3136; border-radius: 14px; padding: 12px; margin-bottom: 14px; }
 </style>
 </head>
 <body>
@@ -85,81 +108,69 @@
     <div><button style="background:#2f6fd8;color:#fff" onclick="instalar()">Instalar</button><button style="background:#33363d;color:#ddd" onclick="fecharInstalar()">Agora não</button></div>
   </div>
 
-  <!-- MÊS -->
-  <section class="tela on" id="t-mes">
-    <button class="salvar" style="margin:0 0 12px" onclick="evAbrir({}); evColarAuto()">📎 Colar evidência do WhatsApp</button>
-    <div id="listaMes"></div>
-    <div class="acoes">
-      <button class="sec2" onclick="copiar('rev')">📋 Copiar resumo das revisões</button>
-      <button class="sec2" onclick="copiar('ins')">📋 Copiar resumo dos insumos</button>
-      <button class="sec2" onclick="copiar('fal')">📋 Copiar resumo das falhas</button>
+  <!-- REVISÕES: tabela do mês -->
+  <section class="tela on" id="t-rev">
+    <p class="ajuda" style="margin:0 0 6px">Toque no quadrinho do dia e do VLT para marcar a revisão.</p>
+    <div class="legenda">
+      <span class="b t0">D</span>diária <span class="b t1">S</span>semanal <span class="b t2">M</span>mensal <span class="b t3">Se</span>semestral <span class="b t4">A</span>anual
     </div>
+    <table class="rev"><thead><tr><th style="text-align:left;padding-left:10px">Dia</th><th>04</th><th>06</th><th>07</th><th>08</th></tr></thead>
+      <tbody id="tabRev"></tbody></table>
+    <button class="sec2" style="width:100%;margin-top:10px" onclick="copiar('rev')">📋 Copiar resumo das revisões</button>
   </section>
 
-  <!-- FALHA -->
-  <section class="tela" id="t-falha">
-    <h2>🔧 Registrar falha</h2>
-    <label class="rot">Dia</label><input type="date" id="fData">
-    <label class="rot">VLT</label><div class="grade g4" id="fVlt"></div>
-    <label class="rot">Sistema</label><div class="grade g2" id="fSis"></div>
-    <label class="rot">Nº do sistema</label><div class="grade g2" id="fNum"></div>
-    <div class="aviso" id="fAviso"></div>
-    <button class="salvar" id="fSalvar" onclick="salvarFalha(false)" disabled>Salvar falha</button>
-    <button class="sec2 evb" id="fSalvarEv" onclick="salvarFalha(true)" disabled style="width:100%;margin-top:10px">Salvar falha e anexar evidência 📎</button>
-  </section>
-
-  <!-- EVIDÊNCIA DO WHATSAPP -->
-  <section class="tela" id="t-evid">
-    <h2>📎 Evidência do WhatsApp</h2>
-    <button class="salvar" style="margin-top:4px" onclick="evColar()">📋 Colar mensagem do WhatsApp</button>
-    <p class="ajuda">No WhatsApp: segure a mensagem (e toque nas outras, se forem várias) → <b>Copiar</b>. Depois toque no botão acima.</p>
-    <div id="evColaBox" style="display:none">
-      <textarea class="cola" id="evCola" rows="4" placeholder="Toque e segure aqui → Colar"></textarea>
-      <button class="sec2" style="width:100%;margin-top:6px" onclick="evUsarTexto(el('evCola').value)">Usar o texto colado</button>
-    </div>
-    <p class="ajuda" id="evStatus"></p>
-    <div id="evMsgs"></div>
-    <datalist id="evAutores"></datalist>
-    <div class="sec" id="evDataLote" style="display:none">
-      <div style="font-size:13px;color:#ffd36b;margin-bottom:6px">A mensagem colada veio sem o dia. Escolha o dia:</div>
-      <div class="grade g3">
-        <button class="op" onclick="evDataEmLote(0)">Hoje</button>
-        <button class="op" onclick="evDataEmLote(1)">Ontem</button>
-        <input type="date" id="evDataLoteIn" onchange="evDataEmLote(-1)" style="font-size:14px;padding:8px">
+  <!-- FALHAS: um formulário só (falha + evidência do WhatsApp, opcional) -->
+  <section class="tela" id="t-fal">
+    <div class="bloco">
+      <h2 style="margin-top:0">🔧 Registrar falha</h2>
+      <button class="salvar" style="margin-top:0" onclick="evColar()">📋 Colar mensagem do WhatsApp</button>
+      <p class="ajuda">Opcional. No WhatsApp: segure a mensagem → <b>Copiar</b>. Se colar, o app já sugere o dia, o VLT e o sistema.</p>
+      <div id="evColaBox" style="display:none">
+        <textarea class="cola" id="evCola" rows="4" placeholder="Toque e segure aqui → Colar"></textarea>
+        <button class="sec2" style="width:100%;margin-top:6px" onclick="evUsarTexto(el('evCola').value)">Usar o texto colado</button>
       </div>
+      <p class="ajuda" id="evStatus"></p>
+      <div id="evMsgs"></div>
+      <datalist id="evAutores"></datalist>
+      <div class="sec" id="evDataLote" style="display:none">
+        <div style="font-size:13px;color:#ffd36b;margin-bottom:6px">A mensagem colada veio sem o dia. Escolha o dia:</div>
+        <div class="grade g3">
+          <button class="op" onclick="evDataEmLote(0)">Hoje</button>
+          <button class="op" onclick="evDataEmLote(1)">Ontem</button>
+          <input type="date" id="evDataLoteIn" onchange="evDataEmLote(-1)" style="font-size:14px;padding:8px">
+        </div>
+      </div>
+      <div id="evBlocoGrupo" style="display:none">
+        <label class="rot">Grupo do WhatsApp</label>
+        <div id="evGrupos"></div>
+        <input type="text" id="evGrupo" placeholder="Nome do grupo">
+      </div>
+
+      <label class="rot">Dia da falha <span class="sug" id="evSugInfo"></span></label>
+      <input type="date" id="evData">
+      <label class="rot">VLT</label><div class="grade g4" id="evVlt"></div>
+      <label class="rot">Sistema</label><div class="grade g4" id="evSis"></div>
+      <p class="ajuda">Incêndio, carros e ar-cond. entram só como evidência (cole a mensagem).</p>
+      <div class="sec" id="evExistente" style="display:none;margin-top:12px"></div>
+      <div id="evBlocoPrevia" style="display:none">
+        <label class="rot">Evidência que vai para a planilha</label>
+        <div class="sec previa" id="evPrevia">—</div>
+      </div>
+      <div class="aviso" id="evAviso"></div>
+      <button class="salvar" id="evSalvar" onclick="evSalvar()" disabled>Salvar</button>
     </div>
 
-    <label class="rot">Grupo do WhatsApp</label>
-    <div id="evGrupos"></div>
-    <input type="text" id="evGrupo" placeholder="Nome do grupo">
-
-    <label class="rot">A qual falha se refere? <span class="sug" id="evSugInfo"></span></label>
-    <label class="rot" style="margin-top:4px">Dia da falha</label><input type="date" id="evData">
-    <label class="rot">VLT</label><div class="grade g4" id="evVlt"></div>
-    <label class="rot">Sistema</label><div class="grade g4" id="evSis"></div>
-    <div class="sec" id="evExistente" style="display:none;margin-top:12px"></div>
-
-    <label class="rot">Vai ficar assim na planilha</label>
-    <div class="sec previa" id="evPrevia">—</div>
-    <div class="aviso" id="evAviso"></div>
-    <button class="salvar" id="evSalvar" onclick="evSalvar()" disabled>Conferir e gravar</button>
-  </section>
-
-  <!-- REVISÃO -->
-  <section class="tela" id="t-rev">
-    <h2>📅 Registrar revisão</h2>
-    <label class="rot">Dia</label><input type="date" id="rData">
-    <label class="rot">Tipo</label><div class="grade g3" id="rTipo"></div>
-    <label class="rot">VLT(s) — pode marcar mais de um</label><div class="grade g4" id="rVlt"></div>
-    <div class="aviso" id="rAviso"></div>
-    <button class="salvar" id="rSalvar" onclick="salvarRevisao()" disabled>Salvar revisão</button>
+    <h2>Falhas do mês</h2>
+    <div id="listaFal"></div>
+    <button class="sec2" style="width:100%;margin-top:6px" onclick="copiar('fal')">📋 Copiar resumo das falhas</button>
   </section>
 
   <!-- COMPRAS -->
   <section class="tela" id="t-ins">
     <h2>🧪 Compras de insumos</h2>
     <div id="listaIns"></div>
-    <p class="ajuda">Cada alteração é gravada sozinha na planilha (coluna AL da _DadosMestre).</p>
+    <p class="ajuda">Cada alteração é gravada sozinha na planilha.</p>
+    <button class="sec2" style="width:100%;margin-top:6px" onclick="copiar('ins')">📋 Copiar resumo dos insumos</button>
   </section>
 
   <!-- CONFIG -->
@@ -171,24 +182,23 @@
     <input type="password" id="cPin" inputmode="numeric" placeholder="••••">
     <button class="salvar" onclick="salvarConfig()">Salvar e testar</button>
     <p class="ajuda" id="cInfo"></p>
-
     <label class="rot" style="margin-top:24px">Grupos do WhatsApp (um por linha)</label>
-    <textarea class="cola" id="cGrupos" rows="4" placeholder="Manutenção VLT"></textarea>
+    <textarea class="cola" id="cGrupos" rows="4" placeholder="Informações_CCO"></textarea>
     <button class="sec2" style="width:100%;margin-top:6px" onclick="salvarGrupos()">Salvar grupos</button>
   </section>
 </main>
 
 <nav>
-  <button class="on" data-t="t-mes"><span>🗓️</span>Mês</button>
-  <button data-t="t-falha"><span>🔧</span>Falha</button>
-  <button data-t="t-evid"><span>📎</span>Evidência</button>
-  <button data-t="t-rev"><span>📅</span>Revisão</button>
+  <button class="on" data-t="t-rev"><span>📅</span>Revisões</button>
+  <button data-t="t-fal"><span>🔧</span>Falhas</button>
   <button data-t="t-ins"><span>🧪</span>Compras</button>
   <button data-t="t-cfg"><span>⚙️</span>Config.</button>
 </nav>
+<div id="fundo" onclick="fecharFolha()"></div>
+<div id="folha"></div>
 <div id="toast"></div>
 
-<script src="evidencia.js?v=8"></script>
+<script src="evidencia.js?v=9"></script>
 <script>
 // ===================== CONFIGURAÇÃO =====================
 var VLTS = ['04', '06', '07', '08'];
@@ -327,133 +337,133 @@ function conflitos(dataBr, idx, g) {
   return msgs;
 }
 
-// ===================== TELAS =====================
-var fSel = { vlt: null, sis: null, num: null }, rSel = { tipo: null, vlts: {} };
 
-function botoes(id, itens, aoClicar, multi) {
-  el(id).innerHTML = itens.map(function(it, i) {
-    return '<button class="op" data-i="' + i + '">' + it + '</button>';
-  }).join('');
+// ===================== TELAS =====================
+var SIGLA = ['D', 'S', 'M', 'Se', 'A'];
+var SEM3 = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+
+function botoes(id, itens, aoClicar) {
+  el(id).innerHTML = itens.map(function(it, i) { return '<button class="op" data-i="' + i + '">' + it + '</button>'; }).join('');
   el(id).querySelectorAll('.op').forEach(function(b) {
     b.onclick = function() {
-      if (!multi) el(id).querySelectorAll('.op').forEach(function(x) { x.classList.remove('on'); });
-      b.classList.toggle('on', multi ? !b.classList.contains('on') : true);
-      vibrar(15);
-      aoClicar(+b.dataset.i, b.classList.contains('on'));
+      el(id).querySelectorAll('.op').forEach(function(x) { x.classList.remove('on'); });
+      b.classList.add('on'); vibrar(15); aoClicar(+b.dataset.i);
     };
   });
 }
 
-function montarFormularios() {
-  el('fData').value = hojeISO(); el('rData').value = hojeISO();
-  botoes('fVlt', VLTS.map(function(v) { return 'VLT ' + v; }), function(i) { fSel.vlt = VLTS[i]; checarFalha(); });
-  botoes('fSis', ['Gerador<small>g</small>', 'Powerpack<small>pp</small>'], function(i) { fSel.sis = i === 0 ? 'g' : 'pp'; checarFalha(); });
-  botoes('fNum', ['1', '2'], function(i) { fSel.num = String(i + 1); checarFalha(); });
-  botoes('rTipo', TIPOS_ROT, function(i) { rSel.tipo = i; checarRevisao(); });
-  botoes('rVlt', VLTS.map(function(v) { return 'VLT ' + v; }), function(i, on) { if (on) rSel.vlts[VLTS[i]] = 1; else delete rSel.vlts[VLTS[i]]; checarRevisao(); }, true);
-  el('fData').onchange = checarFalha; el('rData').onchange = checarRevisao;
+function descFalha(c) {
+  var m = String(c).match(/^(\d)(g|pp)(\d)$/);
+  if (m) return 'VLT 0' + m[1] + ' ' + (m[2] === 'g' ? 'G' : 'PP') + m[3];
+  m = String(c).match(/^(\d)(inc|car|ac)$/);
+  if (m) return 'VLT 0' + m[1] + ' ' + { inc: 'incêndio', car: 'carros', ac: 'ar-cond.' }[m[2]];
+  return c;
 }
 
-function dataValida(iso, aviso) {
-  if (!dados) { aviso.textContent = 'Ainda sem dados da planilha. Toque em "Sincronizar".'; aviso.style.display = 'block'; return null; }
-  var br = isoParaBr(iso);
-  if (!diaDe(br)) { aviso.textContent = '⚠️ ' + br + ' não está no mês da planilha (' + (dados.mes || '') + ').'; aviso.style.display = 'block'; return null; }
-  return br;
+// ---------- REVISÕES: tabela ----------
+function tipoDoDia(d, g) {   // índice do tipo de revisão do VLT g nesse dia (-1 = nenhuma)
+  for (var c = 0; c < 5; c++) if (String(d.rev[c] || '').indexOf(g) >= 0) return c;
+  return -1;
 }
 
-function checarFalha() {
-  var a = el('fAviso'); a.style.display = 'none';
-  var ok = fSel.vlt && fSel.sis && fSel.num;
-  var br = dataValida(el('fData').value, a);
-  if (br && ok) {
-    var cod = vltDig(fSel.vlt) + fSel.sis + fSel.num, l = (diaDe(br).falhas || '').split('|').filter(String);
-    if (l.indexOf(cod) >= 0) { a.textContent = '⚠️ ' + cod + ' já está lançada em ' + br + '.'; a.style.display = 'block'; ok = false; }
-    else if (l.length >= 3) { a.textContent = '⚠️ Já há 3 falhas em ' + br + ' (' + l.join(', ') + ').'; a.style.display = 'block'; ok = false; }
+// Regras (fora o próprio dia, que é trocado): 1 mensal por VLT no mês; 1 semanal por VLT na semana (seg–sáb)
+function violacoes(br, c, g) {
+  var msgs = [], sem = segundaDa(brParaDate(br));
+  dados.dias.forEach(function(d) {
+    if (d.data === br || String(d.rev[c] || '').indexOf(g) < 0) return;
+    if (c === 2) msgs.push('VLT 0' + g + ' já tem mensal em ' + d.data.slice(0, 5));
+    if (c === 1 && segundaDa(brParaDate(d.data)) === sem) msgs.push('VLT 0' + g + ' já tem semanal nesta semana (' + d.data.slice(0, 5) + ')');
+  });
+  return msgs;
+}
+
+function desenharRevisoes() {
+  var tb = el('tabRev');
+  if (!dados) { tb.innerHTML = '<tr><td colspan="5" class="vazio">' + (cfg.url ? 'Sem dados ainda. Toque em "Sincronizar" lá em cima.' : 'Comece em ⚙️ Config.: cole o endereço da planilha e o PIN.') + '</td></tr>'; return; }
+  var hoje = isoParaBr(hojeISO());
+  tb.innerHTML = dados.dias.map(function(d) {
+    var dt = brParaDate(d.data), w = dt.getDay(), nf = (d.falhas || '').split('|').filter(String).length;
+    var cls = (d.data === hoje ? 'hoje' : '') + (w === 0 ? ' dom' : '');
+    var tds = VLTS.map(function(v) {
+      var g = vltDig(v), c = tipoDoDia(d, g);
+      var erro = c >= 0 && violacoes(d.data, c, g).length > 0;
+      return '<td class="c' + (erro ? ' x' : '') + '" onclick="abrirFolhaRev(\'' + d.data + '\',\'' + v + '\')">' +
+             (c >= 0 ? '<span class="b t' + c + '">' + SIGLA[c] + '</span>' : '<span class="vazio2">·</span>') + '</td>';
+    }).join('');
+    return '<tr class="' + cls + '" id="lin' + d.data.replace(/\//g, '') + '"><td class="d">' + d.data.slice(0, 2) + '<small>' + SEM3[w] + '</small>' +
+           (nf ? '<span class="fl" title="falhas">🔧' + (nf > 1 ? nf : '') + '</span>' : '') + '</td>' + tds + '</tr>';
+  }).join('');
+}
+
+function rolarParaHoje() {
+  var l = el('lin' + isoParaBr(hojeISO()).replace(/\//g, ''));
+  if (l) setTimeout(function() { l.scrollIntoView({ block: 'center' }); }, 50);
+}
+
+function abrirFolha(html) { el('folha').innerHTML = html; el('fundo').style.display = el('folha').style.display = 'block'; }
+function fecharFolha() { el('fundo').style.display = el('folha').style.display = 'none'; }
+
+function abrirFolhaRev(br, v) {
+  var d = diaDe(br), g = vltDig(v), atual = tipoDoDia(d, g), w = brParaDate(br).getDay();
+  var h = '<h3>VLT ' + v + ' · ' + SEMANA[w] + ' ' + br.slice(0, 5) + '</h3><div class="grade g3">' +
+    TIPOS_ROT.map(function(t, c) {
+      return '<button class="op' + (c === atual ? ' on' : '') + '" onclick="escolherRev(\'' + br + '\',\'' + v + '\',' + c + ')">' + t + '</button>';
+    }).join('') +
+    (atual >= 0 ? '<button class="op" style="color:#ff9a9a" onclick="escolherRev(\'' + br + '\',\'' + v + '\',-1)">Sem revisão</button>' : '') +
+    '</div><button class="sec2" style="width:100%;margin-top:12px;text-align:center" onclick="fecharFolha()">Cancelar</button>';
+  abrirFolha(h); vibrar(10);
+}
+
+function escolherRev(br, v, novo) {
+  var d = diaDe(br), g = vltDig(v), atual = tipoDoDia(d, g);
+  fecharFolha();
+  if (novo === atual) return;
+  if (novo >= 0) {
+    // regras: 1 mensal no mês, 1 semanal na semana (seg–sáb); a do próprio dia vai ser trocada
+    var msgs = violacoes(br, novo, g);
+    if (msgs.length && !confirm('⚠️ ' + msgs.join('\n⚠️ ') + '\n\nMarcar mesmo assim?')) return;
   }
-  el('fSalvar').disabled = !(ok && br);
-  el('fSalvarEv').disabled = !(ok && br);
+  if (atual >= 0) lancar({ tipo: 'delRev', data: br, idx: atual, vlt: v });
+  if (novo >= 0) lancar({ tipo: 'addRev', data: br, idx: novo, vlt: v });
+  vibrar(40);
+  toast(novo >= 0 ? '✅ VLT ' + v + ' · ' + TIPOS_ROT[novo] + ' · ' + br.slice(0, 5) : '🗑️ Revisão apagada · VLT ' + v + ' · ' + br.slice(0, 5));
 }
 
-function salvarFalha(comEvidencia) {
-  var iso = el('fData').value, br = isoParaBr(iso), cod = vltDig(fSel.vlt) + fSel.sis + fSel.num;
-  var vlt = fSel.vlt, sis = fSel.sis + fSel.num;
-  lancar({ tipo: 'addFalha', data: br, codigo: cod });
-  vibrar(60); toast('✅ Falha ' + cod + ' em ' + br);
-  fSel = { vlt: null, sis: null, num: null }; montarFormularios();
-  if (comEvidencia) evAbrir({ vlt: vlt, sis: sis, iso: iso }); else irPara('t-mes');
+// ---------- FALHAS: lista do mês ----------
+function desenharListaFalhas() {
+  var box = el('listaFal');
+  if (!dados) { box.innerHTML = '<div class="vazio">Sem dados da planilha ainda.</div>'; return; }
+  var html = '';
+  dados.dias.slice().reverse().forEach(function(d) {
+    var ev = d.evid || {}, lf = (d.falhas || '').split('|').filter(String);
+    var cods = lf.concat(Object.keys(ev).filter(function(c) { return lf.indexOf(c) < 0; }));
+    if (!cods.length) return;
+    var chips = cods.map(function(cod) {
+      var soEv = lf.indexOf(cod) < 0;
+      return '<span class="chip f"><span class="ev" onclick="carregarFalha(\'' + d.data + '\',\'' + esc(cod) + '\')">' + (soEv ? '📎 ' : '🔧 ') +
+             esc(descFalha(cod)) + (ev[cod] ? (soEv ? '' : ' 📎') : ' <small style="opacity:.6">sem evidência</small>') + '</span>' +
+             '<button onclick="' + (soEv ? 'apagarEvid' : 'apagarFalha') + '(\'' + d.data + '\',\'' + esc(cod) + '\')">✕</button></span>';
+    }).join('');
+    var w = brParaDate(d.data).getDay();
+    html += '<div class="sec"><div class="dia"><span>' + d.data.slice(0, 5) + '</span><span class="ds">' + SEMANA[w] + '</span></div><div class="chips">' + chips + '</div></div>';
+  });
+  box.innerHTML = html || '<div class="vazio">Nenhuma falha lançada neste mês.</div>';
 }
 
-function checarRevisao() {
-  var a = el('rAviso'); a.style.display = 'none';
-  var br = dataValida(el('rData').value, a);
-  var vs = Object.keys(rSel.vlts);
-  el('rSalvar').disabled = !(br && rSel.tipo !== null && vs.length);
-  if (br && rSel.tipo !== null && vs.length) {
-    var msgs = [];
-    vs.forEach(function(v) { msgs = msgs.concat(conflitos(br, rSel.tipo, vltDig(v))); });
-    if (msgs.length) { a.innerHTML = '⚠️ ' + msgs.map(esc).join('<br>⚠️ '); a.style.display = 'block'; }
-  }
-}
-
-function salvarRevisao() {
-  var br = isoParaBr(el('rData').value), vs = Object.keys(rSel.vlts), msgs = [];
-  vs.forEach(function(v) { msgs = msgs.concat(conflitos(br, rSel.tipo, vltDig(v))); });
-  if (msgs.length && !confirm(msgs.join('\n') + '\n\nGravar mesmo assim?')) return;
-  vs.forEach(function(v) { lancar({ tipo: 'addRev', data: br, idx: rSel.tipo, vlt: v }); });
-  vibrar(60); toast('✅ ' + TIPOS_ROT[rSel.tipo] + ' · VLT ' + vs.join(', ') + ' · ' + br);
-  rSel = { tipo: null, vlts: {} }; montarFormularios(); irPara('t-mes');
-}
-
-function apagarRev(br, idx, g) {
-  if (!confirm('Apagar a revisão ' + TIPOS[idx] + ' do VLT 0' + g + ' em ' + br + '?')) return;
-  lancar({ tipo: 'delRev', data: br, idx: idx, vlt: '0' + g });
+function carregarFalha(br, cod) {   // tocar numa falha da lista: abre no formulário para anexar evidência
+  var m = String(cod).match(/^(\d)(.+)$/);
+  evAbrir({ vlt: '0' + m[1], sis: m[2], iso: brParaIso(br) });
+  window.scrollTo(0, 0);
 }
 function apagarFalha(br, cod) {
   var d = diaDe(br), temEv = d && d.evid && d.evid[cod];
-  if (!confirm('Apagar a falha ' + cod + ' de ' + br + (temEv ? ' e a evidência do WhatsApp dela' : '') + '?')) return;
+  if (!confirm('Apagar a falha ' + descFalha(cod) + ' de ' + br + (temEv ? ' e a evidência dela' : '') + '?')) return;
   lancar({ tipo: 'delFalha', data: br, codigo: cod });
 }
 function apagarEvid(br, cod) {
   if (!confirm('Apagar a evidência de ' + descFalha(cod) + ' em ' + br + '?')) return;
   lancar({ tipo: 'delEvid', data: br, codigo: cod });
   evChecar();
-}
-
-function descFalha(c) {
-  var m = String(c).match(/^(\d)(g|pp)(\d)$/);
-  if (m) return 'VLT 0' + m[1] + ' ' + (m[2] === 'g' ? 'gerador' : 'powerpack') + ' ' + m[3];
-  m = String(c).match(/^(\d)(inc|car|ac)$/);
-  if (m) return 'VLT 0' + m[1] + ' ' + { inc: 'incêndio', car: 'carros', ac: 'ar-condicionado' }[m[2]];
-  return c;
-}
-
-function desenharMes() {
-  var box = el('listaMes');
-  if (!dados) { box.innerHTML = '<div class="vazio">' + (cfg.url ? 'Sem dados ainda. Toque em "Sincronizar" lá em cima.' : 'Comece em ⚙️ Config.: cole o endereço da planilha e o PIN.') + '</div>'; return; }
-  var html = '', hoje = isoParaBr(hojeISO());
-  dados.dias.slice().reverse().forEach(function(d) {
-    var chips = '';
-    d.rev.forEach(function(v, c) {
-      String(v || '').replace(/\D/g, '').split('').forEach(function(g) {
-        var err = conflitos(d.data, c, g).filter(function(m) { return m.indexOf(TIPOS[c] + ' em ' + d.data) < 0; }).length ? ' err' : '';
-        chips += '<span class="chip' + err + '">' + TIPOS_ROT[c] + ' · VLT 0' + g + '<button onclick="apagarRev(\'' + d.data + '\',' + c + ',\'' + g + '\')">✕</button></span>';
-      });
-    });
-    var ev = d.evid || {}, lf = (d.falhas || '').split('|').filter(String);
-    lf.forEach(function(cod) {
-      chips += '<span class="chip f"><span class="ev" onclick="evAbrirCodigo(\'' + d.data + '\',\'' + esc(cod) + '\')">🔧 ' + esc(descFalha(cod)) + (ev[cod] ? ' 📎' : ' <small style="opacity:.6">+📎</small>') + '</span>' +
-               '<button onclick="apagarFalha(\'' + d.data + '\',\'' + esc(cod) + '\')">✕</button></span>';
-    });
-    Object.keys(ev).filter(function(c) { return lf.indexOf(c) < 0; }).forEach(function(cod) {   // incêndio, carros, ar-cond.
-      chips += '<span class="chip f"><span class="ev" onclick="evAbrirCodigo(\'' + d.data + '\',\'' + esc(cod) + '\')">📎 ' + esc(descFalha(cod)) + '</span>' +
-               '<button onclick="apagarEvid(\'' + d.data + '\',\'' + esc(cod) + '\')">✕</button></span>';
-    });
-    if (!chips && d.data !== hoje) return;
-    var w = brParaDate(d.data).getDay();
-    html += '<div class="sec"><div class="dia"><span>' + d.data.slice(0, 5) + (d.data === hoje ? ' · hoje' : '') + '</span><span class="ds">' + SEMANA[w] + '</span></div>' +
-            '<div class="chips">' + (chips || '<span style="color:#888;font-size:13px">Nada lançado</span>') + '</div></div>';
-  });
-  box.innerHTML = html || '<div class="vazio">Nenhum lançamento neste mês.</div>';
 }
 
 var timersIns = {};
@@ -486,17 +496,17 @@ function gravarInsumo(k, valor) {
 function desenharTudo() {
   el('titulo').textContent = 'OS VLT' + (dados && dados.mes ? ' · ' + dados.mes : '');
   el('subtitulo').textContent = dados && dados.dias.length ? dados.dias[0].data + ' a ' + dados.dias[dados.dias.length - 1].data : 'Revisões, compras e falhas';
-  desenharMes(); desenharInsumos(); checarFalha(); checarRevisao();
-  if (el('t-evid').classList.contains('on')) evChecar();
+  desenharRevisoes(); desenharListaFalhas(); desenharInsumos(); evChecar();
 }
 
 function irPara(t) {
   document.querySelectorAll('.tela').forEach(function(x) { x.classList.toggle('on', x.id === t); });
   document.querySelectorAll('nav button').forEach(function(b) { b.classList.toggle('on', b.dataset.t === t); });
   window.scrollTo(0, 0);
+  if (t === 't-rev') rolarParaHoje();
 }
 document.querySelectorAll('nav button').forEach(function(b) {
-  b.onclick = function() { if (b.dataset.t === 't-evid' && !el('t-evid').classList.contains('on')) { evAbrir({}); evColarAuto(); } else irPara(b.dataset.t); };
+  b.onclick = function() { irPara(b.dataset.t); if (b.dataset.t === 't-fal') evColarAuto(); };
 });
 
 // ===================== RESUMOS (mesmo formato da planilha) =====================
@@ -540,7 +550,7 @@ function salvarConfig() {
   carregarDaPlanilha().then(function(d) {
     dados = d; gravarLocal('dados', dados); desenharTudo(); statusSync();
     el('cInfo').textContent = '✅ Ligado à planilha · mês ' + (d.mes || '?') + ' · ' + d.dias.length + ' dias';
-    vibrar(60); setTimeout(function() { irPara('t-mes'); }, 900);
+    vibrar(60); setTimeout(function() { irPara('t-rev'); }, 900);
   }).catch(function(e) { el('cInfo').textContent = '❌ ' + e.message; statusSync('erro'); });
 }
 
@@ -554,121 +564,97 @@ window.addEventListener('beforeinstallprompt', function(e) {
 function instalar() { el('instalar').style.display = 'none'; gravarLocal('avisoInstalar', hojeISO()); if (pedidoInstalar) pedidoInstalar.prompt(); }
 function fecharInstalar() { el('instalar').style.display = 'none'; gravarLocal('avisoInstalar', hojeISO()); }
 
-// ===================== EVIDÊNCIA DO WHATSAPP =====================
-// Só texto. Formato: "texto" – Autor HH:MM, DD/MM/AAAA, grupo "Nome"  (várias: "; ")
+// ===================== FORMULÁRIO DE FALHA + EVIDÊNCIA DO WHATSAPP =====================
+// Evidência: só texto. Formato: "texto" – Autor HH:MM, DD/MM/AAAA, grupo "Nome"  (várias: "; ")
 var SIS_EV = [
   { k: 'g1', rot: 'G1' }, { k: 'g2', rot: 'G2' }, { k: 'pp1', rot: 'PP1' }, { k: 'pp2', rot: 'PP2' },
   { k: 'inc', rot: 'Incêndio' }, { k: 'car', rot: 'Carros' }, { k: 'ac', rot: 'Ar-cond.' }
 ];
-var ev = { msgs: [], vlt: null, sis: null, sugerido: false };
+var ev = { msgs: [], vlt: null, sis: null, dataTocada: false };
 var grupos = ler('grupos', []);
 var ultimoGrupo = ler('ultimoGrupo', '');
 
-function evMarcar(id, idx) {
-  el(id).querySelectorAll('.op').forEach(function(b, i) { b.classList.toggle('on', i === idx); });
-}
+function evMarcar(id, idx) { el(id).querySelectorAll('.op').forEach(function(b, i) { b.classList.toggle('on', i === idx); }); }
+function ehSoEvidencia(sis) { return /^(inc|car|ac)$/.test(sis || ''); }
 
 function evMontar() {
-  botoes('evVlt', VLTS.map(function(v) { return 'VLT ' + v; }), function(i) { ev.vlt = VLTS[i]; ev.sugerido = false; evChecar(); });
-  botoes('evSis', SIS_EV.map(function(x) { return x.rot; }), function(i) { ev.sis = SIS_EV[i].k; ev.sugerido = false; evChecar(); });
-  el('evData').onchange = evChecar;
+  botoes('evVlt', VLTS.map(function(v) { return 'VLT ' + v; }), function(i) { ev.vlt = VLTS[i]; el('evSugInfo').textContent = ''; evChecar(); });
+  botoes('evSis', SIS_EV.map(function(x) { return x.rot; }), function(i) { ev.sis = SIS_EV[i].k; el('evSugInfo').textContent = ''; evChecar(); });
+  el('evData').onchange = function() { ev.dataTocada = true; evChecar(); };
   el('evGrupo').oninput = function() { evDesenharGrupos(); evChecar(); };
 }
 
 function evLimpar() {
-  ev = { msgs: [], vlt: null, sis: null, sugerido: false };
+  ev = { msgs: [], vlt: null, sis: null, dataTocada: false };
   el('evMsgs').innerHTML = ''; el('evStatus').textContent = '';
   el('evColaBox').style.display = 'none'; el('evCola').value = '';
-  el('evData').value = ''; el('evGrupo').value = ultimoGrupo || '';
+  el('evData').value = hojeISO(); el('evGrupo').value = ultimoGrupo || '';
   evMarcar('evVlt', -1); evMarcar('evSis', -1);
   el('evSugInfo').textContent = '';
 }
 
-// Abre a tela. pre = { vlt:'06', sis:'g1', iso:'2026-12-22' } (tudo opcional)
+// Abre o formulário. pre = { vlt:'06', sis:'g1', iso:'2026-12-22' } (tudo opcional)
 function evAbrir(pre) {
   evLimpar();
   pre = pre || {};
   if (pre.vlt) { ev.vlt = pre.vlt; evMarcar('evVlt', VLTS.indexOf(pre.vlt)); }
   if (pre.sis) { ev.sis = pre.sis; evMarcar('evSis', SIS_EV.map(function(x) { return x.k; }).indexOf(pre.sis)); }
-  if (pre.iso) el('evData').value = pre.iso;
+  if (pre.iso) { el('evData').value = pre.iso; ev.dataTocada = true; }
   evDesenharGrupos(); evDesenharMsgs(); evChecar();
-  irPara('t-evid');
-}
-function evAbrirCodigo(br, cod) {
-  var m = String(cod).match(/^(\d)(.+)$/);
-  evAbrir({ vlt: '0' + m[1], sis: m[2], iso: brParaIso(br) });
+  irPara('t-fal');
 }
 
-// ---- Entrada 1: colar do WhatsApp ----
 function evColar() {
   if (navigator.clipboard && navigator.clipboard.readText) {
     navigator.clipboard.readText().then(function(t) {
       if (t && t.trim()) evUsarTexto(t);
-      else evMostrarCaixaColar('A área de transferência está vazia. No WhatsApp: segure a mensagem → Copiar.');
+      else evMostrarCaixaColar('Não há nada copiado. No WhatsApp: segure a mensagem → Copiar.');
     }).catch(function() { evMostrarCaixaColar('O celular não deixou ler direto. Cole na caixa abaixo:'); });
   } else evMostrarCaixaColar('Cole na caixa abaixo:');
 }
-// Ao abrir a tela: se o que está copiado for mensagem do WhatsApp ("[29/12, 17:53] Nome: …"), já preenche
+// Ao abrir a aba Falhas: se o que está copiado for mensagem do WhatsApp, já preenche
 function evColarAuto() {
   if (!navigator.clipboard || !navigator.clipboard.readText) return;
   navigator.clipboard.readText().then(function(t) {
-    if (/^\s*\[\d{1,2}[\/:]\d{1,2}/.test(EV.limpar(t || ''))) evUsarTexto(t);
-    else el('evStatus').textContent = 'Copie a mensagem no WhatsApp e toque no botão azul.';
+    if (/^\s*\[\d{1,2}[\/:]\d{1,2}/.test(EV.limpar(t || '')) && !ev.msgs.length) evUsarTexto(t);
   }).catch(function() {});
 }
-function evMostrarCaixaColar(msg) {
-  el('evColaBox').style.display = 'block'; el('evStatus').textContent = msg; el('evCola').focus();
-}
+function evMostrarCaixaColar(msg) { el('evColaBox').style.display = 'block'; el('evStatus').textContent = msg; el('evCola').focus(); }
 function evUsarTexto(t) {
-  if (/^\s*https?:\/\/\S+\s*$/.test(t)) {
-    evMostrarCaixaColar('⚠️ O que está copiado é um link, não uma mensagem. No WhatsApp: segure a mensagem → Copiar.');
-    return;
-  }
+  t = String(t || '');
+  if (/^\s*https?:\/\/\S+\s*$/.test(t)) { evMostrarCaixaColar('⚠️ O que está copiado é um link, não uma mensagem. No WhatsApp: segure a mensagem → Copiar.'); return; }
   var r = EV.parseColado(t, new Date());
   if (!r.mensagens.length) { toast('Nada para ler no texto colado'); return; }
   el('evColaBox').style.display = 'none'; el('evCola').value = '';
-  evReceber(r.mensagens, '', r.completo ? '✅ ' + r.mensagens.length + ' mensagem(ns) lida(s). Confira abaixo.'
-                                         : 'ℹ️ Veio só o texto: preencha autor, hora e data.');
+  evReceber(r.mensagens, r.completo ? '✅ ' + r.mensagens.length + ' mensagem(ns) lida(s). Confira abaixo.' : 'ℹ️ Veio só o texto: preencha autor, hora e data.');
 }
 
-// ---- Junta o que foi lido na tela ----
-function evReceber(lista, grupoLido, status) {
+function evReceber(lista, status) {
   if (ev.msgs.length && !confirm('Juntar com as mensagens que já estão na tela?\n\nOK = juntar · Cancelar = substituir')) ev.msgs = [];
-  // marca só as mensagens que falam de um VLT ou sistema (se nenhuma falar, marca todas)
   var relevantes = lista.filter(function(m) { var x = EV.sugerirFalha(m.texto); return x.vlt || x.sis; });
   lista.forEach(function(m) { m.usar = !relevantes.length || relevantes.indexOf(m) >= 0; ev.msgs.push(m); });
-  if (grupoLido && !el('evGrupo').value.trim()) {
-    var conhecido = grupos.filter(function(g) { return g.toLowerCase() === grupoLido.toLowerCase(); })[0];
-    el('evGrupo').value = conhecido || grupoLido;
-  } else if (grupoLido) {
-    var c2 = grupos.filter(function(g) { return g.toLowerCase() === grupoLido.toLowerCase(); })[0];
-    if (c2) el('evGrupo').value = c2;
-  }
-  // sugestão de falha pelo texto (só se ainda não escolhida)
   var s = EV.sugerirFalha(lista.filter(function(m) { return m.usar; }).map(function(m) { return m.texto; }).join(' '));
-  var sugeriu = [];
-  if (!ev.vlt && s.vlt) { ev.vlt = s.vlt; evMarcar('evVlt', VLTS.indexOf(s.vlt)); sugeriu.push('VLT ' + s.vlt); }
-  if (!ev.sis && s.sis) { ev.sis = s.sis; evMarcar('evSis', SIS_EV.map(function(x) { return x.k; }).indexOf(s.sis)); sugeriu.push(SIS_EV.filter(function(x) { return x.k === s.sis; })[0].rot); }
-  var d0 = lista.filter(function(m) { return m.data; })[0];
-  if (!el('evData').value && d0 && diaDe(d0.data)) { el('evData').value = brParaIso(d0.data); sugeriu.push('dia ' + d0.data.slice(0, 5)); }
-  if (sugeriu.length) { ev.sugerido = true; el('evSugInfo').textContent = 'sugerido: ' + sugeriu.join(', ') + ' — confira'; }
+  var sug = [];
+  if (!ev.vlt && s.vlt) { ev.vlt = s.vlt; evMarcar('evVlt', VLTS.indexOf(s.vlt)); sug.push('VLT ' + s.vlt); }
+  if (!ev.sis && s.sis) { ev.sis = s.sis; evMarcar('evSis', SIS_EV.map(function(x) { return x.k; }).indexOf(s.sis)); sug.push(SIS_EV.filter(function(x) { return x.k === s.sis; })[0].rot); }
+  var d0 = lista.filter(function(m) { return m.usar && m.data; })[0];
+  if (!ev.dataTocada && d0 && diaDe(d0.data)) { el('evData').value = brParaIso(d0.data); sug.push('dia ' + d0.data.slice(0, 5)); }
+  if (sug.length) el('evSugInfo').textContent = 'sugerido: ' + sug.join(', ') + ' — confira';
   el('evStatus').textContent = status;
   evDesenharGrupos(); evDesenharMsgs(); evChecar(); vibrar(30);
 }
 
-
 function evDataEmLote(modo) {
   var d = new Date(); if (modo === 1) d.setDate(d.getDate() - 1);
-  var br = modo === -1 ? (el('evDataLoteIn').value ? isoParaBr(el('evDataLoteIn').value) : '') : isoParaBr(d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2));
+  var br = modo === -1 ? (el('evDataLoteIn').value ? isoParaBr(el('evDataLoteIn').value) : '') : fmt(d);
   if (!br) return;
   ev.msgs.forEach(function(m) { if (!m.data) m.data = br; });
-  if (!el('evData').value && diaDe(br)) el('evData').value = brParaIso(br);
+  if (!ev.dataTocada && diaDe(br)) el('evData').value = brParaIso(br);
   vibrar(15); evDesenharMsgs(); evChecar();
 }
 
 function evDesenharMsgs() {
   var box = el('evMsgs');
-  // nomes já vistos (para escolher o autor com um toque)
   var nomes = {}; ev.msgs.forEach(function(m) { if (m.autor) nomes[m.autor] = 1; });
   ler('autores', []).forEach(function(a) { nomes[a] = 1; });
   el('evAutores').innerHTML = Object.keys(nomes).map(function(n) { return '<option value="' + esc(n) + '">'; }).join('');
@@ -687,16 +673,13 @@ function evDesenharMsgs() {
     x._msg = ev.msgs[+x.dataset.i];
     x.oninput = function() {
       var m = x._msg;
-      if (ev.msgs.indexOf(m) < 0) return;          // campo antigo (a tela já foi redesenhada)
-      // colou "[29/12, 17:53] Jânio CCO: texto" dentro do campo → separa autor, hora e data sozinho
-      if (x.dataset.c === 'texto' && /^\s*\[\d{1,2}[\/:]/.test(x.value)) {
+      if (ev.msgs.indexOf(m) < 0) return;
+      if (x.dataset.c === 'texto' && /^\s*\[\d{1,2}[\/:]/.test(x.value)) {   // colou "[29/12, 17:53] Nome: texto" no campo
         var r = EV.parseColado(x.value, new Date());
         if (r.completo && r.mensagens.length) {
-          var i = ev.msgs.indexOf(m);
           r.mensagens.forEach(function(n) { n.usar = true; });
-          ev.msgs.splice.apply(ev.msgs, [i, 1].concat(r.mensagens));
-          evDesenharMsgs(); evChecar(); vibrar(20);
-          return;
+          ev.msgs.splice.apply(ev.msgs, [ev.msgs.indexOf(m), 1].concat(r.mensagens));
+          evDesenharMsgs(); evChecar(); vibrar(20); return;
         }
       }
       if (x.dataset.c === 'dataIso') m.data = x.value ? isoParaBr(x.value) : '';
@@ -711,9 +694,7 @@ function evDesenharMsgs() {
 
 function evDesenharGrupos() {
   var atual = el('evGrupo').value.trim();
-  el('evGrupos').innerHTML = grupos.map(function(g, i) {
-    return '<button class="chipg' + (g === atual ? ' on' : '') + '" data-i="' + i + '">' + esc(g) + '</button>';
-  }).join('');
+  el('evGrupos').innerHTML = grupos.map(function(g, i) { return '<button class="chipg' + (g === atual ? ' on' : '') + '" data-i="' + i + '">' + esc(g) + '</button>'; }).join('');
   el('evGrupos').querySelectorAll('.chipg').forEach(function(b) {
     b.onclick = function() { el('evGrupo').value = grupos[+b.dataset.i]; vibrar(15); evDesenharGrupos(); evChecar(); };
   });
@@ -721,21 +702,19 @@ function evDesenharGrupos() {
 
 function evHoraOk(h) { var m = String(h || '').trim().match(/^(\d{1,2})[:.h](\d{2})$/); return m && +m[1] < 24 && +m[2] < 60 ? ('0' + m[1]).slice(-2) + ':' + m[2] : ''; }
 
-// Confere tudo e monta a prévia. Devolve { ok, cod, br, texto, faltas }
+// Confere o formulário e monta a prévia
 function evChecar() {
-  var faltas = [], usadas = ev.msgs.filter(function(m) { return m.usar; });
+  var faltas = [], usadas = ev.msgs.filter(function(m) { return m.usar; }), temEv = usadas.length > 0;
   var grupo = el('evGrupo').value.trim();
-  if (!usadas.length) faltas.push('pelo menos uma mensagem');
-  // marca em vermelho o que falta
+  el('evBlocoGrupo').style.display = ev.msgs.length ? 'block' : 'none';
+  el('evBlocoPrevia').style.display = temEv ? 'block' : 'none';
   el('evMsgs').querySelectorAll('[data-c]').forEach(function(x) {
     var m = ev.msgs[+x.dataset.i], c = x.dataset.c, vazio;
-    if (!m.usar) { x.classList.remove('falta'); return; }
-    if (c === 'hora') vazio = !evHoraOk(m.hora);
-    else if (c === 'dataIso') vazio = !m.data;
-    else vazio = !String(m[c] || '').trim();
+    if (!m || !m.usar) { x.classList.remove('falta'); return; }
+    vazio = c === 'hora' ? !evHoraOk(m.hora) : (c === 'dataIso' ? !m.data : !String(m[c] || '').trim());
     x.classList.toggle('falta', vazio);
   });
-  usadas.forEach(function(m, i) {
+  usadas.forEach(function(m) {
     var n = ev.msgs.indexOf(m) + 1;
     if (!String(m.texto || '').trim()) faltas.push('texto da mensagem ' + n);
     if (!String(m.autor || '').trim()) faltas.push('autor da mensagem ' + n);
@@ -744,59 +723,63 @@ function evChecar() {
     if (/\[?a informar\]?|\?\?\?/i.test(m.texto + m.autor)) faltas.push('campo provisório na mensagem ' + n);
   });
   el('evDataLote').style.display = usadas.some(function(m) { return !m.data; }) ? 'block' : 'none';
-  if (!grupo) faltas.push('nome do grupo');
-  el('evGrupo').classList.toggle('falta', !grupo);
+  if (temEv && !grupo) faltas.push('nome do grupo');
+  el('evGrupo').classList.toggle('falta', temEv && !grupo);
   var iso = el('evData').value, br = iso ? isoParaBr(iso) : '';
   if (!br) faltas.push('dia da falha');
-  else if (dados && !diaDe(br)) faltas.push('dia da falha dentro do mês da planilha (' + (dados.mes || '') + ')');
+  else if (dados && !diaDe(br)) faltas.push('dia dentro do mês da planilha (' + (dados.mes || '') + ')');
   if (!ev.vlt) faltas.push('VLT');
   if (!ev.sis) faltas.push('sistema');
+  if (ehSoEvidencia(ev.sis) && !temEv) faltas.push('mensagem do WhatsApp (incêndio, carros e ar-cond. entram só como evidência)');
 
-  var texto = usadas.length && grupo ? usadas.map(function(m) {
+  var texto = temEv && grupo ? usadas.map(function(m) {
     return EV.formatar({ texto: m.texto, autor: m.autor || '…', hora: evHoraOk(m.hora) || '…', data: m.data || '…' }, grupo);
   }).join('; ') : '';
   el('evPrevia').textContent = texto ? 'Evidência: ' + texto + '.' : '—';
 
   var cod = ev.vlt && ev.sis ? vltDig(ev.vlt) + ev.sis : '';
-  // evidência que já existe para essa falha
-  var box = el('evExistente'), d = br ? diaDe(br) : null, ja = d && d.evid && cod ? d.evid[cod] : '';
-  if (ja) {
+  var d = br ? diaDe(br) : null, lf = d ? (d.falhas || '').split('|').filter(String) : [];
+  var jaFalha = cod && lf.indexOf(cod) >= 0, ja = d && d.evid && cod ? d.evid[cod] : '';
+  if (cod && !ehSoEvidencia(ev.sis) && !jaFalha && lf.length >= 3) faltas.push('espaço: ' + br.slice(0, 5) + ' já tem 3 falhas');
+  if (cod && jaFalha && !temEv) faltas.push('mensagem do WhatsApp (esta falha já está lançada; cole a evidência ou escolha outra)');
+
+  var box = el('evExistente');
+  if (jaFalha || ja) {
     box.style.display = 'block';
-    box.innerHTML = '<div style="font-size:12px;color:#aaa;margin-bottom:4px">Já gravado para ' + esc(descFalha(cod)) + ' em ' + br.slice(0, 5) + ' (o novo será acrescentado):</div>' +
-      '<div class="previa">' + esc(ja) + '</div>' +
-      '<button class="sec2" style="margin-top:8px" onclick="apagarEvid(\'' + br + '\',\'' + cod + '\')">🗑️ Apagar a evidência gravada</button>';
+    box.innerHTML = '<div style="font-size:13px;color:#aaa">' + (jaFalha ? '🔧 ' + esc(descFalha(cod)) + ' já está lançada em ' + br.slice(0, 5) + '.' : '') +
+      (ja ? ' Evidência gravada (a nova será acrescentada):</div><div class="previa" style="margin-top:4px">' + esc(ja) + '</div>' +
+            '<button class="sec2" style="margin-top:8px" onclick="apagarEvid(\'' + br + '\',\'' + cod + '\')">🗑️ Apagar a evidência gravada</button>' : '</div>');
   } else box.style.display = 'none';
 
   var a = el('evAviso');
-  if (faltas.length && (ev.msgs.length || ev.vlt)) { a.textContent = 'Falta: ' + faltas.join(', ') + '.'; a.style.display = 'block'; }
-  else a.style.display = 'none';
-  el('evSalvar').disabled = faltas.length > 0;
-  return { ok: !faltas.length, cod: cod, br: br, texto: texto, faltas: faltas };
+  var mostrar = faltas.length && (ev.msgs.length || ev.vlt || ev.sis);
+  a.textContent = mostrar ? 'Falta: ' + faltas.join(', ') + '.' : ''; a.style.display = mostrar ? 'block' : 'none';
+  var bt = el('evSalvar');
+  bt.disabled = faltas.length > 0;
+  bt.textContent = ehSoEvidencia(ev.sis) || jaFalha ? 'Salvar evidência' : (temEv ? 'Salvar falha e evidência' : 'Salvar falha');
+  return { ok: !faltas.length, cod: cod, br: br, texto: texto, jaFalha: jaFalha };
 }
 
 function evSalvar() {
   var r = evChecar();
   if (!r.ok) return;
-  var grupo = el('evGrupo').value.trim();
-  var d = diaDe(r.br), lf = (d.falhas || '').split('|').filter(String);
-  var ops = [], aviso = '';
-  if (/^\d(g|pp)\d$/.test(r.cod) && lf.indexOf(r.cod) < 0) {
-    if (lf.length >= 3) { toast('⚠️ ' + r.br + ' já tem 3 falhas. Apague uma antes.', 4000); return; }
-    aviso = '\n\n⚠️ A falha ' + descFalha(r.cod) + ' ainda NÃO está lançada em ' + r.br + '. Ela será lançada junto.';
-    ops.push({ tipo: 'addFalha', data: r.br, codigo: r.cod });
-  }
-  if (/ac$/.test(r.cod)) aviso += '\n\nℹ️ Ar-condicionado: a falha continua comprovada pelas OS corretivas; isto é só complemento.';
-  if (!confirm('Gravar para ' + descFalha(r.cod) + ' em ' + r.br + '?' + aviso + '\n\nEvidência: ' + r.texto)) return;
-  ops.push({ tipo: 'addEvid', data: r.br, codigo: r.cod, texto: r.texto });
+  var ops = [], partes = [];
+  if (!ehSoEvidencia(ev.sis) && !r.jaFalha) { ops.push({ tipo: 'addFalha', data: r.br, codigo: r.cod }); partes.push('a falha ' + descFalha(r.cod)); }
+  if (r.texto) { ops.push({ tipo: 'addEvid', data: r.br, codigo: r.cod, texto: r.texto }); partes.push('a evidência'); }
+  var nota = /ac$/.test(r.cod) ? '\n\nℹ️ Ar-condicionado: continua comprovado pelas OS corretivas; isto é só complemento.' : '';
+  if (!confirm('Gravar ' + partes.join(' e ') + ' em ' + r.br + '?' + nota + (r.texto ? '\n\nEvidência: ' + r.texto : ''))) return;
   ops.forEach(lancar);
-  // lembra o grupo
-  if (grupos.indexOf(grupo) < 0) { grupos.push(grupo); gravarLocal('grupos', grupos); el('cGrupos').value = grupos.join('\n'); }
-  ultimoGrupo = grupo; gravarLocal('ultimoGrupo', grupo);
-  var aut = ler('autores', []);
-  ev.msgs.forEach(function(m) { if (m.usar && m.autor && aut.indexOf(m.autor.trim()) < 0) aut.unshift(m.autor.trim()); });
-  gravarLocal('autores', aut.slice(0, 30));
-  vibrar(60); toast(navigator.onLine ? '✅ Evidência gravada' : '⏳ Evidência na fila, envia quando tiver internet', 3000);
-  evLimpar(); irPara('t-mes');
+  if (r.texto) {
+    var grupo = el('evGrupo').value.trim();
+    if (grupos.indexOf(grupo) < 0) { grupos.push(grupo); gravarLocal('grupos', grupos); el('cGrupos').value = grupos.join('\n'); }
+    ultimoGrupo = grupo; gravarLocal('ultimoGrupo', grupo);
+    var aut = ler('autores', []);
+    ev.msgs.forEach(function(m) { if (m.usar && m.autor && aut.indexOf(m.autor.trim()) < 0) aut.unshift(m.autor.trim()); });
+    gravarLocal('autores', aut.slice(0, 30));
+  }
+  vibrar(60); toast(navigator.onLine ? '✅ Gravado' : '⏳ Na fila, envia quando tiver internet', 3000);
+  evLimpar(); evDesenharMsgs(); evChecar();
+  window.scrollTo(0, el('listaFal').offsetTop - 80);
 }
 
 function salvarGrupos() {
@@ -809,13 +792,12 @@ function salvarGrupos() {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function() {});
 el('cUrl').value = cfg.url; el('cPin').value = cfg.pin;
 el('cGrupos').value = grupos.join('\n');
-montarFormularios(); evMontar(); desenharTudo(); statusSync();
-if (!cfg.url || !cfg.pin) irPara('t-cfg'); else sincronizar(false);
-// limpa restos da leitura de prints (versão anterior)
+evMontar(); evLimpar(); desenharTudo(); statusSync();
+if (!cfg.url || !cfg.pin) irPara('t-cfg'); else { sincronizar(false); rolarParaHoje(); }
 try { if ('caches' in window) { caches.delete('osvlt-ocr'); caches.delete('osvlt-share'); } indexedDB.deleteDatabase('keyval-store'); } catch (e) {}
 window.addEventListener('online', function() { sincronizar(false); });
 document.addEventListener('visibilitychange', function() { if (!document.hidden) sincronizar(false); });
-setInterval(function() { if (!document.hidden) sincronizar(false); }, ATUALIZAR_A_CADA_MS);
+setInterval(function() { if (!document.hidden && el('folha').style.display !== 'block') sincronizar(false); }, ATUALIZAR_A_CADA_MS);
 </script>
 </body>
 </html>

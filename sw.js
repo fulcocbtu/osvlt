@@ -1,6 +1,6 @@
 // Guarda os arquivos do app no celular para abrir mesmo sem internet.
 // Ao publicar uma versão nova do app, aumente o número abaixo.
-var VERSAO = 'os-vlt-v8';
+var VERSAO = 'os-vlt-v9';
 var ARQUIVOS = ['./', './index.html', './evidencia.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function(e) {
