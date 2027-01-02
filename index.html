@@ -79,14 +79,20 @@
   table.rev { width: 100%; border-collapse: separate; border-spacing: 0 4px; }
   table.rev th { font-size: 13px; color: #9a9a9a; font-weight: 600; padding: 4px 0; position: sticky; top: 58px; background: #1f2023; z-index: 2; }
   table.rev td { background: #26272b; text-align: center; height: 44px; padding: 0 2px; }
-  table.rev td.d { text-align: left; padding-left: 10px; border-radius: 10px 0 0 10px; font-weight: 700; font-size: 14px; width: 86px; white-space: nowrap; }
+  table.rev td.d { text-align: left; padding-left: 10px; border-radius: 10px 0 0 10px; font-weight: 700; font-size: 15px; width: 78px; white-space: nowrap; }
   table.rev td.d small { color: #9a9a9a; font-weight: 400; margin-left: 4px; }
   table.rev td:last-child { border-radius: 0 10px 10px 0; }
   table.rev td.c { cursor: pointer; }
-  table.rev td.c .vazio2 { color: #4a4c52; font-size: 18px; }
+  table.rev td.c { padding: 4px 3px; }
+  .q { display: block; height: 40px; line-height: 38px; border-radius: 9px; border: 1.5px solid #4f525a; background: #1a1b1f; color: #7d818b; font-size: 20px; font-weight: 700; text-align: center; }
+  .q.t0, .q.t1, .q.t2, .q.t3, .q.t4 { border-color: transparent; color: #111; font-size: 17px; }
+  .q.t0 { background: #8fb8ff; } .q.t1 { background: #7be08f; } .q.t2 { background: #ffd36b; } .q.t3 { background: #ffa25c; } .q.t4 { background: #ff7b7b; }
+  .legenda span.it { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; }
+  .legenda .b { min-width: 26px; padding: 3px 5px; font-size: 12px; }
+  table.rev td.c:active .q { transform: scale(.94); }
   table.rev tr.dom td { background: #222326; }
   table.rev tr.hoje td { background: #203a44; }
-  table.rev tr.err td.c.x { outline: 2px solid #ff6b6b; outline-offset: -3px; }
+  table.rev td.c.x .q { box-shadow: 0 0 0 3px #ff6b6b; }
   .fl { font-size: 11px; margin-left: 4px; }
   /* janela de escolha */
   #fundo { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 30; display: none; }
@@ -110,11 +116,11 @@
 
   <!-- REVISÕES: tabela do mês -->
   <section class="tela on" id="t-rev">
-    <p class="ajuda" style="margin:0 0 6px">Toque no quadrinho do dia e do VLT para marcar a revisão.</p>
+    <p class="ajuda" style="margin:0 0 6px">Toque no <b>＋</b> do dia e do VLT para marcar a revisão (toque de novo para trocar ou apagar).</p>
     <div class="legenda">
-      <span class="b t0">D</span>diária <span class="b t1">S</span>semanal <span class="b t2">M</span>mensal <span class="b t3">Se</span>semestral <span class="b t4">A</span>anual
+      <span class="it"><span class="b t0">D</span>diária</span><span class="it"><span class="b t1">S</span>semanal</span><span class="it"><span class="b t2">M</span>mensal</span><span class="it"><span class="b t3">Se</span>semestral</span><span class="it"><span class="b t4">A</span>anual</span>
     </div>
-    <table class="rev"><thead><tr><th style="text-align:left;padding-left:10px">Dia</th><th>04</th><th>06</th><th>07</th><th>08</th></tr></thead>
+    <table class="rev"><thead><tr><th style="text-align:left;padding-left:10px">Dia</th><th>VLT<br>04</th><th>VLT<br>06</th><th>VLT<br>07</th><th>VLT<br>08</th></tr></thead>
       <tbody id="tabRev"></tbody></table>
     <button class="sec2" style="width:100%;margin-top:10px" onclick="copiar('rev')">📋 Copiar resumo das revisões</button>
   </section>
@@ -388,7 +394,7 @@ function desenharRevisoes() {
       var g = vltDig(v), c = tipoDoDia(d, g);
       var erro = c >= 0 && violacoes(d.data, c, g).length > 0;
       return '<td class="c' + (erro ? ' x' : '') + '" onclick="abrirFolhaRev(\'' + d.data + '\',\'' + v + '\')">' +
-             (c >= 0 ? '<span class="b t' + c + '">' + SIGLA[c] + '</span>' : '<span class="vazio2">·</span>') + '</td>';
+             (c >= 0 ? '<span class="q t' + c + '">' + SIGLA[c] + '</span>' : '<span class="q">+</span>') + '</td>';
     }).join('');
     return '<tr class="' + cls + '" id="lin' + d.data.replace(/\//g, '') + '"><td class="d">' + d.data.slice(0, 2) + '<small>' + SEM3[w] + '</small>' +
            (nf ? '<span class="fl" title="falhas">🔧' + (nf > 1 ? nf : '') + '</span>' : '') + '</td>' + tds + '</tr>';
